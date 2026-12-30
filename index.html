@@ -1,1530 +1,1097 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tadeo Rimoli</title>
-    <meta name="description" content="Tadeo Rimoli — Full Stack Developer. Java, Spring, React.">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="image" href="holograma-1.webp">
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@100..800&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="code.svg">
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-
-    <style>
-    /* =========================================================
-       INTERFACE SPEC — LOS ANGELES 2049 / DIALECTO TERMINAL
-       Negro profundo · hormigón · naranja radiactivo · cian · magenta
-       ========================================================= */
-    :root{
-        --bg:#050506;
-        --panel:#0c0e10;
-        --panel-2:#111417;
-        --concrete:#191d21;
-        --line:#22272c;
-        --line-soft:rgba(255,255,255,.075);
-        --grid:rgba(255,255,255,.026);
-
-        --ink:#eceff1;
-        --ink-2:#969ca2;
-        --ink-3:#5a6167;
-
-        --orange:#ff6a12;
-        --cyan:#22e0ff;
-        --magenta:#ff2f9c;
-
-        --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-        --sans:'Archivo','Helvetica Neue',Arial,sans-serif;
-
-        --hud-top:38px;
-        --hud-bot:30px;
-        --rail:30px;
-        --snap:70ms;
-    }
-
-    *{margin:0;padding:0;box-sizing:border-box}
-    html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
-    body{
-        font-family:var(--sans);
-        background:var(--bg);
-        color:var(--ink);
-        line-height:1.6;
-        overflow-x:hidden;
-        font-synthesis:none;
-        -webkit-font-smoothing:antialiased;
-    }
-    ::selection{background:var(--orange);color:#000}
-    a{color:inherit;text-decoration:none}
-    ul{list-style:none}
-    svg{display:block}
-
-    /* ---------- CAPAS AMBIENTALES ---------- */
-    .layer{position:fixed;inset:0;pointer-events:none}
-
-    .layer-grid{
-        z-index:0;
-        background-image:
-            linear-gradient(var(--grid) 1px,transparent 1px),
-            linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-        background-size:64px 64px;
-        -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 40%,#000 30%,transparent 100%);
-        mask-image:radial-gradient(ellipse 90% 70% at 50% 40%,#000 30%,transparent 100%);
-    }
-    .layer-haze{
-        z-index:1;
-        background:
-            radial-gradient(ellipse 60% 40% at 82% 10%,rgba(255,106,18,.11),transparent 70%),
-            radial-gradient(ellipse 50% 40% at 6% 76%,rgba(34,224,255,.06),transparent 70%),
-            radial-gradient(ellipse 44% 32% at 62% 98%,rgba(255,47,156,.05),transparent 70%);
-    }
-    .layer-scan{
-        z-index:60;opacity:.55;overflow:hidden;
-        background:repeating-linear-gradient(to bottom,
-            rgba(255,255,255,.03) 0 1px, transparent 1px 3px);
-    }
-    .layer-scan::after{
-        content:'';position:absolute;left:0;right:0;height:24vh;
-        background:linear-gradient(to bottom,transparent,rgba(34,224,255,.045),transparent);
-        animation:sweep 9s linear infinite;
-    }
-    @keyframes sweep{0%{transform:translateY(-30vh)}100%{transform:translateY(125vh)}}
-
-    /* Sin mix-blend-mode. Estaba en z-index 59, o sea ENCIMA del spinner,
-       del holograma y del contenido: cada frame que cualquiera de ellos se
-       movía, Chrome tenía que recomponer el grano contra el fondo en todo el
-       viewport. Era la fuente principal de tirones.
-
-       Para que siga leyéndose como grano sin el blend, el feColorMatrix fija
-       el RGB en blanco y saca el alfa del ruido: quedan destellos sobre
-       transparente que suman luz, en vez de un campo gris que necesitaba
-       'overlay' para no velar la página. */
-    .layer-grain{
-        z-index:59;opacity:.055;
-        background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1 0 0 0 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
-        animation:grain .55s steps(1) infinite;
-    }
-    @keyframes grain{
-        0%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}
-        50%{transform:translate(2px,-3px)}75%{transform:translate(-2px,-1px)}
-        100%{transform:translate(1px,3px)}
-    }
-    .layer-vignette{
-        z-index:58;
-        background:radial-gradient(ellipse 78% 66% at 50% 45%,transparent 38%,rgba(0,0,0,.75) 100%);
-    }
-
-    /* ---------- SPINNER Y PROYECCIÓN HOLOGRÁFICA ----------
-       Las dos imágenes van sobre negro puro y se componen SIN blend.
-
-       Hubo una versión con mix-blend-mode:screen. Se descartó: Chrome
-       descarta el blend cuando el subárbol contiene una capa promovida, y
-       adentro hay transforms animados que se promueven solos — la figura
-       desaparecía de forma intermitente y sin ningún error. Además obliga a
-       recomponer toda la superficie del elemento contra el fondo en cada
-       frame, que era buena parte de la lentitud.
-
-       Como el negro del archivo es #000 contra un fondo #050506, componer
-       normal es indistinguible: lo único que tapa es la grilla, y la máscara
-       radial de cada elemento disuelve el borde para que no quede un
-       rectángulo recortado. De paso el negro que pintamos ADENTRO (las
-       barras de barrido) sigue funcionando como oscurecedor.
-
-       El que compone tampoco es el que se anima: el hijo lleva el transform
-       y el padre la máscara, así la máscara no se mueve con la animación. */
-    /* El spinner. La version anterior era una imagen trasladada en linea
-       recta a velocidad constante y se leia como una calcomania deslizandose.
-       Lo que faltaba:
-
-       1. PERSPECTIVA. Ahora entra chico (.55) y sale grande (1.15): se acerca.
-       2. TRAYECTORIA. Sube un poco mientras cruza en vez de ir por un riel
-          horizontal, y bancea (rota) como un vehiculo que corrige rumbo.
-       3. VELOCIDAD ANGULAR. La curva de tiempo es lenta en los bordes y
-          rapida al medio, que es como se ve algo que pasa cerca: 'linear'
-          es justamente lo que delata que es una imagen y no un objeto.
-
-       Ademas va mas chico y mas tenue: a esa distancia se leen las luces,
-       no la chapa. Cuanto mas detalle se distingue, mas parece un recorte. */
-    .spinner{
-        position:fixed;
-        top:var(--spin-y,9vh);
-        left:0;right:0;
-        height:calc(var(--spin-w,12vw) * 310 / 900);
-        z-index:1;
-        pointer-events:none;
-        opacity:var(--spin-op,.42);
-    }
-    .spinner-move{
-        position:absolute;top:0;left:0;
-        width:var(--spin-w,12vw);height:100%;
-        opacity:0;
-        will-change:transform;
-        animation:spinnerPass 54s cubic-bezier(.42,0,.58,1) 9s infinite;
-    }
-    .spinner img{
-        width:100%;height:100%;object-fit:contain;display:block;
-        -webkit-mask-image:radial-gradient(ellipse 60% 62% at 50% 50%,#000 46%,transparent 96%);
-        mask-image:radial-gradient(ellipse 60% 62% at 50% 50%,#000 46%,transparent 96%);
-        /* las luces de posicion no son fijas: titilan */
-        animation:spinnerLuces 3.1s steps(1,end) infinite;
-    }
-    @keyframes spinnerPass{
-        0%      {transform:translate3d(-24vw,3.5vh,0) scale(.55) rotate(2.4deg);opacity:0}
-        7%      {opacity:1}
-        62%     {opacity:1}
-        72%,100%{transform:translate3d(110vw,-4vh,0) scale(1.15) rotate(-1.8deg);opacity:0}
-    }
-    @keyframes spinnerLuces{
-        0%,38%,40%,67%,69%,100%{opacity:1}
-        39%{opacity:.7}
-        68%{opacity:.86}
-    }
-
-    .holo-stage{
-        --px:0px; --py:0px;
-        /* el JS escribe --holo-op inline, asi que el techo y el piso tienen que
-           venir de variables: una media query sobre --holo-op la pisaria el inline */
-        --holo-top:.62; --holo-floor:.12;
-        --holo-h:120vh;
-        --holo-w:calc(var(--holo-h) * 663 / 1626);
-        position:fixed;
-        top:3vh;
-        left:calc(var(--holo-x,60%) - var(--holo-w) / 2);
-        width:var(--holo-w);
-        height:var(--holo-h);
-        z-index:2;
-        pointer-events:none;
-        opacity:var(--holo-op,var(--holo-top));
-        transition:opacity 400ms linear;
-        overflow:hidden;
-        /* Sin mix-blend-mode: el negro del archivo es #000 contra un fondo
-           #050506, imperceptible. Lo único que tapa es la grilla, y esta
-           máscara disuelve todo el borde para que no quede un rectángulo
-           recortado. Va en el contenedor y no en la imagen porque también
-           tiene que alcanzar a las barras de barrido. */
-        -webkit-mask-image:radial-gradient(ellipse 72% 60% at 50% 46%,#000 42%,rgba(0,0,0,.55) 76%,transparent 97%);
-        mask-image:radial-gradient(ellipse 72% 60% at 50% 46%,#000 42%,rgba(0,0,0,.55) 76%,transparent 97%);
-        -webkit-mask-repeat:no-repeat;
-        mask-repeat:no-repeat;
-    }
-    /* --px y --py se heredan del stage, así que el JS los sigue escribiendo ahí */
-    .holo-move{
-        position:absolute;inset:0;
-        transform:translate3d(var(--px),var(--py),0);
-        will-change:transform;
-        /* el parpadeo va aca y no en la imagen: asi alcanza a las dos poses y
-           a las lineas de barrido. Parpadea la proyeccion entera. */
-        animation:holoDrift 23s ease-in-out infinite,
-                  holoFlicker 8.3s steps(1,end) infinite;
-    }
-    /* la proyección nunca se queda del todo quieta */
-    @keyframes holoDrift{
-        0%,100%{transform:translate3d(var(--px),var(--py),0) scale(1)}
-        50%    {transform:translate3d(calc(var(--px) + 9px),calc(var(--py) - 13px),0) scale(1.016)}
-    }
-
-    /* aire teñido alrededor: la luz proyectada no tiene borde duro */
-    .holo-glow{
-        position:absolute;left:50%;top:0;width:210%;height:100%;
-        transform:translateX(-50%);
-        background:
-            radial-gradient(ellipse 26% 22% at 50% 16%,rgba(150,120,255,.13),transparent 76%),
-            radial-gradient(ellipse 42% 34% at 50% 44%,rgba(255,47,156,.11),transparent 78%),
-            radial-gradient(ellipse 50% 26% at 50% 76%,rgba(190,60,255,.07),transparent 80%);
-        animation:holoPulse 5.7s ease-in-out infinite;
-    }
-    @keyframes holoPulse{0%,100%{opacity:.82}50%{opacity:1}}
-
-    .holo-img{
-        position:absolute;inset:0;width:100%;height:100%;
-        object-fit:contain;
-    }
-    /* SECUENCIA DE GESTO. Siete cuadros recortados con la misma caja, o sea
-       registrados al pixel: entre ellos solo se mueven el brazo y la cabeza.
-       Reposo largo -> sube la mano -> dedos en los labios -> sopla -> baja ->
-       reposo. El 1 y el 7 son casi identicos, asi que el bucle no tiene corte.
-
-       Se reproduce a ~5 cuadros por segundo A PROPOSITO: una proyeccion
-       barata que tartamudea es mas creible que una animacion fluida, y es
-       lo que un puñado de imagenes puede sostener con honestidad.
-
-       Solo un cuadro esta en opacidad 1 por vez, asi que el orden en el DOM
-       no importa. Ciclo de 13s: ~10.7s de reposo (cuadro 7 + cuadro 1, que
-       son casi iguales y se perciben como uno solo) y ~2.3s de gesto. */
-    .holo-f1{animation:seq1 13s steps(1,end) infinite}
-    .holo-f2{animation:seq2 13s steps(1,end) infinite}
-    .holo-f3{animation:seq3 13s steps(1,end) infinite}
-    .holo-f4{animation:seq4 13s steps(1,end) infinite}
-    .holo-f5{animation:seq5 13s steps(1,end) infinite}
-    .holo-f6{animation:seq6 13s steps(1,end) infinite}
-    .holo-f7{animation:seq7 13s steps(1,end) infinite}
-    @keyframes seq1{0%{opacity:1}50%,100%{opacity:0}}
-    @keyframes seq2{0%{opacity:0}50%{opacity:1}53%,100%{opacity:0}}
-    @keyframes seq3{0%{opacity:0}53%{opacity:1}56%,100%{opacity:0}}
-    @keyframes seq4{0%{opacity:0}56%{opacity:1}62%,100%{opacity:0}}
-    @keyframes seq5{0%{opacity:0}62%{opacity:1}65%,100%{opacity:0}}
-    @keyframes seq6{0%{opacity:0}65%{opacity:1}68%,100%{opacity:0}}
-    @keyframes seq7{0%{opacity:0}68%,100%{opacity:1}}
-
-    /* líneas de barrido: negro semitransparente encima de la figura, que la
-       oscurece en franjas. Suaves, porque la imagen ya trae trama propia; lo
-       que aportan es el arrastre. El paso (5px) es exactamente el recorrido,
-       así que el bucle no tiene costura. */
-    .holo-lines{
-        position:absolute;inset:-3% 0;
-        background:repeating-linear-gradient(to bottom,
-            rgba(0,0,0,0) 0 1.5px,
-            rgba(0,0,0,.42) 1.5px 3px,
-            rgba(0,0,0,0) 3px 4px,
-            rgba(0,0,0,.2) 4px 5px);
-        animation:holoCrawl 1.15s linear infinite;
-    }
-    @keyframes holoCrawl{to{transform:translate3d(0,-5px,0)}}
-
-    /* banda de refresco que baja por la figura */
-    .holo-wipe{
-        position:absolute;left:-10%;right:-10%;height:16%;top:-16%;
-        background:linear-gradient(to bottom,
-            transparent,rgba(210,245,255,.06) 42%,rgba(34,224,255,.1) 54%,transparent);
-        animation:holoWipe 6.4s cubic-bezier(.36,0,.5,1) infinite;
-    }
-    @keyframes holoWipe{
-        0%  {transform:translateY(0);opacity:0}
-        7%  {opacity:1}
-        62% {opacity:1}
-        70%,100%{transform:translateY(740%);opacity:0}
-    }
-
-    /* salto de señal: una franja de la figura se desplaza un instante.
-       Es la misma imagen, así que el navegador la decodifica una sola vez. */
-    .holo-band{
-        position:absolute;inset:0;opacity:0;
-        animation:holoBand 8.6s steps(1,end) infinite;
-    }
-    .holo-band img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-    @keyframes holoBand{
-        0%,22.9%  {opacity:0}
-        23%       {opacity:.7;clip-path:inset(14% 0 82% 0);transform:translateX(16px)}
-        24.1%     {opacity:0}
-        41.3%     {opacity:0}
-        41.6%     {opacity:.5;clip-path:inset(46% 0 50% 0);transform:translateX(-12px)}
-        42.4%     {opacity:0}
-        66%       {opacity:0}
-        66.3%     {opacity:.75;clip-path:inset(27% 0 69% 0);transform:translateX(10px)}
-        67.2%     {opacity:0}
-        67.9%     {opacity:.45;clip-path:inset(31% 0 65% 0);transform:translateX(-19px)}
-        68.8%,100%{opacity:0}
-    }
-
-    /* retícula de puntero — HUD de spinner */
-    .reticle{position:fixed;inset:0;z-index:57;pointer-events:none;opacity:0;transition:opacity 160ms steps(3)}
-    .reticle.on{opacity:1}
-    .reticle i{position:absolute;background:rgba(34,224,255,.13)}
-    .reticle .rx{left:0;right:0;height:1px}
-    .reticle .ry{top:0;bottom:0;width:1px}
-    .reticle .dot{
-        width:13px;height:13px;background:none;
-        border:1px solid rgba(34,224,255,.4);transform:translate(-50%,-50%);
-    }
-
-    /* ---------- HUD FIJO ---------- */
-    .hud{position:fixed;inset:0;z-index:70;pointer-events:none}
-    .hud a,.hud button,.hud input{pointer-events:auto}
-
-
-    .mark{position:absolute;width:18px;height:18px;opacity:.7}
-    .mark::before,.mark::after{content:'';position:absolute;background:var(--orange)}
-    .mark::before{width:100%;height:1px}
-    .mark::after{width:1px;height:100%}
-    .m-tl{top:6px;left:6px}
-    .m-tr{top:6px;right:6px}.m-tr::before{right:0}.m-tr::after{right:0}
-    .m-bl{bottom:6px;left:6px}.m-bl::before{bottom:0}.m-bl::after{bottom:0}
-    .m-br{bottom:6px;right:6px}.m-br::before{bottom:0;right:0}.m-br::after{bottom:0;right:0}
-
-    .topbar{
-        position:absolute;top:0;left:0;right:0;height:var(--hud-top);
-        /* 3 columnas y no space-between: la tercera queda vacía a propósito
-           para que el nav siga centrado ahora que no hay indicador de estado */
-        display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1rem;
-        padding:0 14px;
-        background:rgba(5,5,6,.86);backdrop-filter:blur(6px);
-        border-bottom:1px solid var(--line);
-        font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
-    }
-    .brand{display:flex;align-items:center;gap:10px;color:var(--ink-2);white-space:nowrap}
-    .brand-mark{
-        display:grid;place-items:center;width:22px;height:22px;
-        border:1px solid var(--orange);color:var(--orange);
-        font-size:10px;font-weight:700;letter-spacing:0;
-    }
-    .nav{display:flex;gap:2px}
-    .nav a{
-        display:flex;align-items:baseline;gap:6px;padding:5px 10px;
-        color:var(--ink-3);border:1px solid transparent;
-        transition:color var(--snap) steps(2),border-color var(--snap) steps(2),background-color var(--snap) steps(2);
-    }
-    .nav a::before{content:attr(data-idx);font-size:8px;opacity:.75}
-    .nav a:hover{color:var(--cyan);border-color:rgba(34,224,255,.42);background:rgba(34,224,255,.05)}
-    .nav a.is-active{color:var(--orange);border-color:rgba(255,106,18,.45);background:rgba(255,106,18,.07)}
-
-    .pulse{width:6px;height:6px;background:var(--orange);box-shadow:0 0 8px var(--orange);animation:blink 1.7s steps(1) infinite}
-    @keyframes blink{0%,58%{opacity:1}59%,100%{opacity:.12}}
-
-    .botbar{
-        position:absolute;bottom:0;left:0;right:0;height:var(--hud-bot);
-        display:flex;align-items:center;gap:14px;padding:0 14px;
-        background:rgba(5,5,6,.86);backdrop-filter:blur(6px);
-        border-top:1px solid var(--line);
-        font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;
-        text-transform:uppercase;color:var(--ink-3);white-space:nowrap;
-    }
-    .botbar .sep{width:1px;height:11px;background:var(--line)}
-    .botbar .grow{flex:1}
-    .progress{position:relative;width:160px;height:3px;background:var(--concrete)}
-    .progress i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--orange);box-shadow:0 0 10px rgba(255,106,18,.7)}
-    #clock{color:var(--cyan)}
-    #scrollPct{color:var(--orange);min-width:36px;text-align:right}
-    .audio-console{display:flex;align-items:center;gap:8px;color:var(--ink-3)}
-    .audio-toggle{
-        display:flex;align-items:center;gap:7px;padding:2px 6px;border:0;
-        background:transparent;color:inherit;font:inherit;letter-spacing:inherit;
-        text-transform:uppercase;cursor:pointer;
-        transition:color var(--snap) steps(2);
-    }
-    .audio-toggle:hover,.audio-toggle[aria-pressed="true"]{color:var(--cyan)}
-    .audio-toggle:focus-visible,.audio-volume:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
-    .audio-icon{width:10px;color:var(--cyan);text-align:center}
-    .audio-volume{width:62px;height:3px;accent-color:var(--cyan);cursor:pointer}
-
-    .rail{
-        position:absolute;top:var(--hud-top);bottom:var(--hud-bot);width:var(--rail);
-        display:flex;align-items:center;justify-content:center;
-        font-family:var(--mono);font-size:9px;letter-spacing:.34em;
-        text-transform:uppercase;color:var(--ink-3);
-    }
-    .rail span{writing-mode:vertical-rl;white-space:nowrap}
-    .rail-l{left:0;border-right:1px solid var(--line-soft)}
-    .rail-r{right:0;border-left:1px solid var(--line-soft)}
-    .rail-r span{transform:rotate(180deg)}
-
-    /* ---------- ESTRUCTURA ---------- */
-    .shell{
-        position:relative;z-index:3;
-        max-width:1560px;margin:0 auto;
-        padding:var(--hud-top) calc(var(--rail) + 4vw) var(--hud-bot);
-    }
-    .sec{padding:9vh 0;position:relative}
-    .sec + .sec{border-top:1px solid var(--line-soft)}
-
-    .mono{font-family:var(--mono)}
-    .kicker{
-        font-family:var(--mono);font-size:10px;letter-spacing:.3em;
-        text-transform:uppercase;color:var(--ink-3);
-    }
-    .kicker b{color:var(--orange);font-weight:400}
-
-    /* marcadores de calibración */
-    .brk{position:relative}
-    .brk::before,.brk::after{
-        content:'';position:absolute;width:9px;height:9px;
-        border:1px solid var(--orange);opacity:.85;
-        transition:border-color var(--snap) steps(2);
-    }
-    .brk::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
-    .brk::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
-
-    /* ---------- GLITCH / ABERRACIÓN CROMÁTICA ---------- */
-    .glitch{position:relative;display:inline-block}
-    .glitch::before,.glitch::after{
-        content:attr(data-text);position:absolute;top:0;left:0;
-        opacity:0;pointer-events:none;white-space:pre;
-    }
-    .glitch.on::before{
-        color:var(--magenta);opacity:.9;transform:translate(-2px,1px);
-        clip-path:inset(6% 0 64% 0);
-    }
-    .glitch.on::after{
-        color:var(--cyan);opacity:.9;transform:translate(2px,-1px);
-        clip-path:inset(60% 0 12% 0);
-    }
-    .aberr:hover{text-shadow:-1px 0 rgba(255,47,156,.85),1px 0 rgba(34,224,255,.85)}
-
-    /* ---------- HERO ---------- */
-    .hero{
-        position:relative;
-        min-height:100vh;display:grid;align-items:center;gap:5vw;
-        grid-template-columns:minmax(0,1.3fr) minmax(270px,.7fr);
-        padding:16vh 0 9vh;
-    }
-    .hero-id{display:flex;align-items:center;gap:12px;margin-bottom:2.4rem}
-    .hero-id .bar{height:1px;width:70px;background:var(--orange)}
-
-    .name{
-        font-size:clamp(2.9rem,11vw,9rem);
-        font-weight:800;font-stretch:125%;
-        letter-spacing:.06em;line-height:.86;
-        text-transform:uppercase;
-    }
-    .name .l2{display:block;padding-left:.14em;color:var(--ink-2);font-weight:300}
-    .role{
-        margin-top:2.2rem;font-family:var(--mono);
-        font-size:clamp(.72rem,1.5vw,.95rem);
-        letter-spacing:.44em;text-transform:uppercase;color:var(--cyan);
-        text-shadow:0 0 14px rgba(34,224,255,.35);
-    }
-    .rule{height:1px;background:var(--line);margin:1.8rem 0;position:relative}
-    .rule::before{content:'';position:absolute;left:0;top:0;width:96px;height:1px;background:var(--orange);box-shadow:0 0 10px rgba(255,106,18,.6)}
-    .tagline{max-width:44ch;color:var(--ink-2);font-size:1rem;font-weight:300;letter-spacing:.02em}
-
-    .spec{
-        background:linear-gradient(180deg,rgba(17,20,23,.92),rgba(7,8,10,.8));
-        border:1px solid var(--line);
-    }
-    .spec-head{
-        display:flex;justify-content:space-between;gap:10px;padding:9px 13px;
-        border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);
-        font-family:var(--mono);font-size:9px;letter-spacing:.22em;
-        text-transform:uppercase;color:var(--ink-3);
-    }
-    .spec dl{margin:0}
-    .spec-row{
-        display:grid;grid-template-columns:96px 1fr;gap:12px;
-        padding:10px 13px;border-bottom:1px solid rgba(255,255,255,.045);
-        font-family:var(--mono);font-size:11px;letter-spacing:.05em;
-    }
-    .spec-row:last-child{border-bottom:0}
-    .spec-row dt{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3);padding-top:2px}
-    .spec-row dd{color:var(--ink)}
-    .spec-row dd.hot{color:var(--orange)}
-    .spec-row dd.cy{color:var(--cyan)}
-    .spec-foot{
-        padding:11px 13px;border-top:1px solid var(--line);
-        font-family:var(--mono);font-size:9px;letter-spacing:.2em;
-        text-transform:uppercase;color:var(--ink-3);
-        display:flex;align-items:center;gap:8px;
-    }
-
-    .scroll-cue{
-        position:absolute;left:0;bottom:6vh;display:flex;align-items:center;gap:12px;
-        font-family:var(--mono);font-size:9px;letter-spacing:.3em;
-        text-transform:uppercase;color:var(--ink-3);
-    }
-    .scroll-cue i{display:block;width:54px;height:1px;background:var(--line);position:relative;overflow:hidden}
-    .scroll-cue i::after{
-        content:'';position:absolute;top:0;left:0;width:18px;height:1px;background:var(--orange);
-        animation:cue 2.2s steps(9) infinite;
-    }
-    @keyframes cue{0%{transform:translateX(-20px)}100%{transform:translateX(56px)}}
-
-    /* banda baseline */
-    .baseline{
-        border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);
-        background:rgba(0,0,0,.45);overflow:hidden;padding:9px 0;
-    }
-    .baseline-track{
-        display:flex;gap:2.6rem;white-space:nowrap;width:max-content;
-        font-family:var(--mono);font-size:9px;letter-spacing:.42em;
-        text-transform:uppercase;color:var(--ink-3);
-        animation:marq 42s linear infinite;
-    }
-    .baseline-track b{color:var(--orange);font-weight:400}
-    @keyframes marq{to{transform:translateX(-50%)}}
-
-    /* ---------- ENCABEZADO DE SECCIÓN ---------- */
-    .sec-head{
-        display:grid;grid-template-columns:auto auto 1fr auto;
-        align-items:end;gap:18px;margin-bottom:4.6rem;
-    }
-    .sec-idx{
-        font-family:var(--mono);font-size:11px;letter-spacing:.2em;
-        color:var(--orange);padding-bottom:.55rem;
-    }
-    .sec-title{
-        font-size:clamp(1.7rem,5.4vw,4rem);font-weight:800;font-stretch:125%;
-        letter-spacing:.13em;line-height:.9;text-transform:uppercase;
-    }
-    .sec-line{height:1px;background:var(--line);margin-bottom:1rem}
-    .sec-meta{
-        font-family:var(--mono);font-size:9px;letter-spacing:.2em;
-        text-transform:uppercase;color:var(--ink-3);
-        padding-bottom:.7rem;text-align:right;
-    }
-
-    /* ---------- STACK ---------- */
-    /* agrupado por area en vez de una celda por herramienta: 5 filas se
-       leen de un vistazo, 13 cuadrados no */
-    .stack{display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
-    .tgroup{
-        background:var(--panel);
-        display:grid;grid-template-columns:150px 1fr;gap:8px 24px;align-items:baseline;
-        padding:18px 22px;
-        transition:background-color var(--snap) steps(2);
-    }
-    .tgroup:hover{background:var(--panel-2)}
-    .tgroup-label{
-        font-family:var(--mono);font-size:9px;letter-spacing:.26em;
-        text-transform:uppercase;color:var(--ink-3);font-weight:400;
-    }
-    .tgroup-label::before{content:'// ';color:var(--orange)}
-    .tgroup-items{display:flex;flex-wrap:wrap;gap:6px 20px}
-    .tgroup-items li{
-        font-size:.98rem;font-weight:500;font-stretch:112%;
-        letter-spacing:.07em;text-transform:uppercase;color:var(--ink);
-    }
-    @keyframes ignite{
-        0%{filter:brightness(.5)}18%{filter:brightness(1.5)}34%{filter:brightness(.7)}
-        58%{filter:brightness(1.35)}76%{filter:brightness(.9)}100%{filter:brightness(1)}
-    }
-
-    /* ---------- PROYECTOS ---------- */
-    .work{--acc:var(--orange);display:block}
-    .wgroup + .wgroup{margin-top:6vh}
-    /* La cabecera de dominio compite con el titulo de seccion, asi que necesita
-       peso: insignia con la letra, nombre en la tipografia display y un tramo de
-       color sobre la linea. El color lo hereda todo el grupo, cards incluidas.
-       Para sumar un dominio alcanza con letra, nombre y un --acc. */
-    .wgroup-head{
-        position:relative;
-        display:flex;align-items:center;gap:14px;
-        margin-bottom:22px;padding-bottom:13px;
-        border-bottom:1px solid var(--line);
-    }
-    .wgroup-head::after{
-        content:'';position:absolute;left:0;bottom:-1px;
-        width:70px;height:1px;background:var(--acc);
-    }
-    .wgroup-key{
-        flex:none;display:grid;place-items:center;width:27px;height:27px;
-        border:1px solid var(--acc);color:var(--acc);
-        font-family:var(--mono);font-size:10px;
-    }
-    .wgroup-name{
-        font-size:clamp(1rem,1.6vw,1.3rem);font-weight:700;font-stretch:112%;
-        letter-spacing:.16em;text-transform:uppercase;color:var(--ink);
-    }
-    .wgroup-meta{
-        margin-left:auto;
-        font-family:var(--mono);font-size:9px;letter-spacing:.24em;
-        text-transform:uppercase;color:var(--ink-3);
-    }
-    .wrow{display:grid;grid-template-columns:repeat(12,1fr);gap:22px;align-items:start}
-    .w-lg{grid-column:span 7}
-    .w-md{grid-column:span 5}
-    .dossier{
-        position:relative;align-self:start;
-        border:1px solid var(--line);
-        background:linear-gradient(180deg,var(--panel),#07080a);
-        transition:border-color var(--snap) steps(2),box-shadow var(--snap) steps(2);
-    }
-    .dossier::before{
-        content:'';position:absolute;top:-1px;left:-1px;width:54px;height:2px;
-        background:var(--acc);box-shadow:0 0 14px var(--acc);
-    }
-    .dossier:hover{border-color:rgba(255,255,255,.2);box-shadow:0 0 40px rgba(0,0,0,.6)}
-
-    .d-bar{
-        display:flex;align-items:center;gap:14px;flex-wrap:wrap;
-        padding:10px 16px;border-bottom:1px solid var(--line);
-        background:rgba(255,255,255,.018);
-        font-family:var(--mono);font-size:9px;letter-spacing:.2em;
-        text-transform:uppercase;color:var(--ink-3);
-    }
-    .d-bar .file{color:var(--acc)}
-    .d-bar .push{margin-left:auto}
-    .stat{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2)}
-    .stat::before{content:'';width:5px;height:5px;background:var(--acc);box-shadow:0 0 7px var(--acc)}
-
-    .d-body{padding:22px 24px 26px}
-    .d-title{
-        font-size:clamp(1.15rem,2.5vw,1.95rem);font-weight:700;font-stretch:115%;
-        letter-spacing:.09em;line-height:1.08;text-transform:uppercase;
-    }
-    .d-year{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--ink-3);margin-top:.5rem;text-transform:uppercase}
-    .d-desc{margin-top:1rem;color:var(--ink-2);font-weight:300;max-width:62ch}
-    .d-block{margin-top:1.4rem;padding-top:1.1rem;border-top:1px solid var(--line-soft)}
-    .block-label{
-        font-family:var(--mono);font-size:9px;letter-spacing:.26em;
-        text-transform:uppercase;color:var(--ink-3);font-weight:400;margin-bottom:.7rem;
-    }
-    .block-label::before{content:'// ';color:var(--acc)}
-    /* el alcance se comunica con un número, no con un muro de etiquetas */
-    .d-stat{
-        display:flex;align-items:baseline;gap:11px;margin-bottom:.8rem;
-        font-family:var(--mono);font-size:10px;letter-spacing:.2em;
-        text-transform:uppercase;color:var(--ink-2);
-    }
-    .d-stat b{
-        font-family:var(--sans);font-size:1.75rem;font-weight:500;
-        letter-spacing:-.01em;line-height:1;color:var(--acc);
-    }
-
-    .chips{display:flex;flex-wrap:wrap;gap:6px}
-    .chip{
-        font-family:var(--mono);font-size:9px;letter-spacing:.14em;
-        text-transform:uppercase;color:var(--ink-2);
-        border:1px solid var(--line);padding:7px 10px;background:rgba(255,255,255,.012);
-        transition:color var(--snap) steps(2),border-color var(--snap) steps(2),box-shadow var(--snap) steps(2);
-    }
-    .chip:hover{color:var(--cyan);border-color:rgba(34,224,255,.5);box-shadow:inset 0 0 14px rgba(34,224,255,.12)}
-    .chip-tech{color:var(--ink);border-color:rgba(255,255,255,.18)}
-    .chip-dev{color:var(--orange);border-color:rgba(255,106,18,.45)}
-    /* deja ver que la lista esta recortada: el numero de arriba no cuadraba
-       con los chips visibles y quedaba raro */
-    .chip-more{color:var(--ink-3);border-style:dashed;background:none}
-    .chip-dev small{font-size:7.5px;opacity:.65;margin-left:6px;letter-spacing:.1em}
-
-    .btn{
-        --c:var(--acc);
-        position:relative;display:inline-flex;align-items:center;gap:14px;
-        margin-top:2.2rem;padding:13px 22px;background:var(--c);
-        font-family:var(--mono);font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--c);
-        clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
-        transition:color var(--snap) steps(2);
-    }
-    .btn::before{
-        content:'';position:absolute;inset:1px;background:#0a0c0e;
-        clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
-        transition:opacity var(--snap) steps(2);
-    }
-    .btn span{position:relative;z-index:1}
-    .btn:hover{color:#000}
-    .btn:hover::before{opacity:0}
-
-    /* ---------- REGISTROS ---------- */
-    .ledger{border-bottom:1px solid var(--line)}
-    .rec{
-        position:relative;display:grid;grid-template-columns:200px 1fr;gap:34px;
-        padding:32px 4px;border-top:1px solid var(--line);
-    }
-    .rec::before{
-        content:'';position:absolute;left:0;top:-1px;width:0;height:1px;
-        background:var(--acc,var(--orange));box-shadow:0 0 10px var(--acc,var(--orange));
-        transition:width 150ms steps(7);
-    }
-    .rec:hover::before{width:100%}
-    .rec-time{
-        font-family:var(--mono);font-size:10px;letter-spacing:.2em;
-        text-transform:uppercase;color:var(--ink-3);padding-top:.55rem;
-        transition:color var(--snap) steps(2);
-    }
-    .rec:hover .rec-time{color:var(--acc,var(--orange))}
-    .rec-time small{display:block;margin-top:6px;font-size:8.5px;opacity:.6;letter-spacing:.18em}
-    .rec-role{
-        font-size:clamp(1.05rem,2.3vw,1.55rem);font-weight:700;font-stretch:112%;
-        letter-spacing:.08em;text-transform:uppercase;line-height:1.15;
-    }
-    .rec-org{
-        font-family:var(--mono);font-size:10px;letter-spacing:.2em;
-        text-transform:uppercase;color:var(--cyan);margin-top:.6rem;
-    }
-    .rec-desc{margin-top:1.2rem;color:var(--ink-2);font-weight:300;max-width:78ch;font-size:.94rem}
-    .edu{--acc:var(--cyan)}
-    .edu .rec-org{color:var(--ink-2)}
-
-    /* ---------- CONTACTO ---------- */
-    .contact{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
-    .ccard{
-        position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:2.6rem;
-        padding:26px 24px;min-height:190px;
-        border:1px solid var(--line);background:var(--panel);
-        transition:color var(--snap) steps(2),border-color var(--snap) steps(2),background-color var(--snap) steps(2),box-shadow var(--snap) steps(2);
-    }
-    .ccard:nth-child(1){grid-column:1/6;--c:var(--cyan)}
-    .ccard:nth-child(2){grid-column:6/10;--c:var(--magenta)}
-    .ccard:nth-child(3){grid-column:10/13;--c:var(--orange)}
-    .ccard svg{width:22px;height:22px;fill:currentColor;color:var(--ink-3);transition:color var(--snap) steps(2)}
-    .ccard-label{font-family:var(--mono);font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--ink-3)}
-    .ccard-name{
-        font-size:1.15rem;font-weight:600;font-stretch:112%;
-        letter-spacing:.12em;text-transform:uppercase;margin-top:.5rem;
-    }
-    .ccard-meta{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--ink-3);margin-top:.7rem;word-break:break-all}
-    .ccard:hover{
-        color:var(--c);border-color:var(--c);background:var(--panel-2);
-        box-shadow:inset 0 0 30px rgba(255,255,255,.03),0 0 26px -6px var(--c);
-        animation:ignite .26s steps(3) 1;
-    }
-    .ccard:hover svg,.ccard:hover .ccard-label,.ccard:hover .ccard-meta{color:var(--c)}
-    .ccard:hover.brk::before,.ccard:hover.brk::after{border-color:var(--c)}
-
-    .endline{
-        display:flex;align-items:center;gap:16px;margin-top:5rem;padding-top:1.4rem;
-        border-top:1px solid var(--line-soft);
-        font-family:var(--mono);font-size:9px;letter-spacing:.24em;
-        text-transform:uppercase;color:var(--ink-3);
-    }
-    .endline .grow{flex:1;height:1px;background:var(--line)}
-
-    /* ---------- REVEAL ---------- */
-    .rv{opacity:0}
-
-    /* ---------- RESPONSIVE ---------- */
-    @media (max-width:1180px){
-        .hero{grid-template-columns:1fr;gap:3.5rem;padding-top:14vh}
-        .w-lg,.w-md{grid-column:1/-1}
-        .ccard:nth-child(1),.ccard:nth-child(2),.ccard:nth-child(3){grid-column:span 4}
-    }
-    @media (max-width:1180px){
-        .holo-stage{--holo-x:74%;height:96vh;top:10vh;--holo-top:.46}
-    }
-    @media (max-width:860px){
-        :root{--rail:0px}
-        .rail{display:none}
-        /* la navegacion vuelve como tira scrollable: oculta del todo dejaba
-           el sitio sin forma de saltar de seccion en telefono.
-           minmax(0,1fr) es lo que permite que la columna del medio encoja. */
-        .topbar{grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem;padding:0 10px}
-        .nav{display:flex;overflow-x:auto;scrollbar-width:none}
-        .nav::-webkit-scrollbar{display:none}
-        .nav a{padding:5px 8px;white-space:nowrap}
-        .nav a::before{display:none}
-        .shell{padding-left:6vw;padding-right:6vw}
-        .sec-head{grid-template-columns:auto 1fr;row-gap:10px}
-        .sec-title{grid-column:1/-1;order:3}
-        .sec-line{display:none}
-        .sec-meta{text-align:left}
-        .rec{grid-template-columns:1fr;gap:14px}
-        .rec-time{padding-top:0}
-        .ccard:nth-child(1),.ccard:nth-child(2),.ccard:nth-child(3){grid-column:1/-1;min-height:0}
-        .botbar .hide-sm{display:none}
-        .audio-volume{display:none}
-        /* la etiqueta de 150px dejaba ~56px para las herramientas y se cortaban */
-        .tgroup{grid-template-columns:1fr;gap:9px;padding:16px 18px}
-        .tgroup-items{gap:7px 16px}
-        .tgroup-items li{font-size:.92rem}
-        .holo-stage{--holo-x:52%;height:76vh;top:18vh;--holo-top:.26;--holo-floor:.07}
-        .spinner{display:none}
-        .holo-glow{filter:none}
-        .d-body{padding:18px 18px 22px}
-    }
-    @media (max-width:520px){
-        .brand-id{display:none}
-        .progress{width:84px}
-        .botbar{gap:8px;padding:0 10px}
-        .audio-label{display:none}
-    }
-
-    @media (prefers-reduced-motion:reduce){
-        .layer-grain,.layer-scan::after,.baseline-track,.scroll-cue i::after,.pulse{animation:none}
-        .holo-move,.holo-img,.holo-lines,.holo-wipe,.holo-band,.holo-glow{animation:none}
-        .spinner{display:none}
-        .holo-wipe,.holo-band{display:none}
-        .holo-f2,.holo-f3,.holo-f4,.holo-f5,.holo-f6,.holo-f7{display:none}
-        .ccard:hover{animation:none}
-        .rv{opacity:1}
-    }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tadeo Rimoli — Desarrollador backend (Java / Spring)</title>
+<meta name="description" content="Portfolio de Tadeo Rimoli: desarrollador backend (Java / Spring), orientándome a ciberseguridad defensiva. Software a medida y sitios web a pedido.">
+<meta name="theme-color" content="#EFECE4">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="Tadeo Rimoli">
+<meta property="og:title" content="Tadeo Rimoli — Desarrollador backend (Java / Spring)">
+<meta property="og:description" content="Desarrollador backend (Java / Spring), orientándome a ciberseguridad defensiva. Software a medida y sitios web a pedido.">
+<meta property="og:url" content="https://tadeorimoli.com.ar/">
+<meta property="og:image" content="https://tadeorimoli.com.ar/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Portada del portfolio de Tadeo Rimoli">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tadeorimoli.com.ar/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Tadeo Rimoli","url":"https://tadeorimoli.com.ar/","image":"https://tadeorimoli.com.ar/assets/img/avatar.webp","jobTitle":"Desarrollador backend","email":"mailto:tadeorimoli@gmail.com","address":{"@type":"PostalAddress","addressCountry":"AR"},"sameAs":["https://github.com/tadeorimoli","https://www.linkedin.com/in/tadeo-rimoli-9aa24b1a7"]}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/newsreader-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/hero.css">
 </head>
 <body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
 
-    <div class="layer layer-grid"></div>
-    <div class="layer layer-haze"></div>
+<header class="site-header sec">
+  <div class="site-header-in">
+    <a class="brand tap" href="#inicio">Tadeo Rimoli</a>
+    <nav aria-label="Secciones" class="nav data">
+      <a href="#proyectos">Proyectos</a>
+      <a href="#experiencia">Experiencia</a>
+      <a href="#formacion">Formación</a>
+      <a href="#herramientas">Herramientas</a>
+      <a class="nav-contact" href="#contacto">Contacto</a>
+    </nav>
+  </div>
+</header>
 
-    <!-- spinner de fondo: pasa cada tanto, por detrás de la proyección -->
-    <div class="spinner" aria-hidden="true">
-        <div class="spinner-move">
-            <img src="spinner.webp" alt="" width="900" height="310" decoding="async">
-        </div>
-    </div>
+<main id="contenido">
 
-    <!-- proyección holográfica -->
-    <div class="holo-stage" id="holoStage" aria-hidden="true">
-      <div class="holo-move">
-        <div class="holo-glow"></div>
-
-        <img class="holo-img holo-f1" src="holograma-1.webp" alt=""
-             width="663" height="1626" decoding="async">
-        <img class="holo-img holo-f2" src="holograma-2.webp" alt=""
-             width="663" height="1626" decoding="async">
-        <img class="holo-img holo-f3" src="holograma-3.webp" alt=""
-             width="663" height="1626" decoding="async">
-        <img class="holo-img holo-f4" src="holograma-4.webp" alt=""
-             width="663" height="1626" decoding="async">
-        <img class="holo-img holo-f5" src="holograma-5.webp" alt=""
-             width="663" height="1626" decoding="async">
-        <img class="holo-img holo-f6" src="holograma-6.webp" alt=""
-             width="663" height="1626" decoding="async">
-        <img class="holo-img holo-f7" src="holograma-7.webp" alt=""
-             width="663" height="1626" decoding="async">
-
-        <div class="holo-band">
-            <img src="holograma-1.webp" alt="" width="663" height="1626" decoding="async">
-        </div>
-
-        <div class="holo-lines"></div>
-        <div class="holo-wipe"></div>
+  <section id="inicio" class="hero h4x">
+    <div class="hero-in">
+      <div class="hero-fig">
+    <div class="scene" aria-hidden="true">
+      <div class="cloud">
+<span class="p a" style="translate: -66px -145px -6px; animation-name: h4xk0">:</span>
+<span class="p a" style="translate: -34px -142px -12px; animation-name: h4xk1">.</span>
+<span class="p a" style="translate: -1px -138px -19px; animation-name: h4xk2">:</span>
+<span class="p a" style="translate: 31px -134px -25px; animation-name: h4xk3">.</span>
+<span class="p a" style="translate: 64px -130px -32px; animation-name: h4xk4">:</span>
+<span class="p a" style="translate: 96px -126px -38px; animation-name: h4xk5">:</span>
+<span class="p a" style="translate: 129px -122px -45px; animation-name: h4xk6">:</span>
+<span class="p a" style="translate: 161px -118px -51px; animation-name: h4xk7">.</span>
+<span class="p a" style="translate: 194px -114px -58px; animation-name: h4xk8">.</span>
+<span class="p a" style="translate: 226px -110px -64px; animation-name: h4xk9">.</span>
+<span class="p a" style="translate: 259px -106px -71px; animation-name: h4xk10">-</span>
+<span class="p a" style="translate: 291px -103px -77px; animation-name: h4xk11">:</span>
+<span class="p a" style="translate: 304px -181px 0px; animation-name: h4xk12">.</span>
+<span class="p a" style="translate: 289px -180px 0px; animation-name: h4xk13">.</span>
+<span class="p a" style="translate: 274px -179px 0px; animation-name: h4xk14">-</span>
+<span class="p a" style="translate: 259px -177px 0px; animation-name: h4xk15">-</span>
+<span class="p a" style="translate: 244px -176px 0px; animation-name: h4xk16">.</span>
+<span class="p a" style="translate: 229px -175px 0px; animation-name: h4xk17">:</span>
+<span class="p a" style="translate: 214px -174px 0px; animation-name: h4xk18">:</span>
+<span class="p a" style="translate: 199px -173px 0px; animation-name: h4xk19">:</span>
+<span class="p a" style="translate: 184px -171px 0px; animation-name: h4xk20">.</span>
+<span class="p a" style="translate: 169px -170px 0px; animation-name: h4xk21">:</span>
+<span class="p a" style="translate: 154px -169px 0px; animation-name: h4xk22">-</span>
+<span class="p a" style="translate: 139px -168px 0px; animation-name: h4xk23">.</span>
+<span class="p a" style="translate: 124px -167px 0px; animation-name: h4xk24">.</span>
+<span class="p a" style="translate: 109px -165px 0px; animation-name: h4xk25">-</span>
+<span class="p a" style="translate: 94px -164px 0px; animation-name: h4xk26">.</span>
+<span class="p a" style="translate: 79px -163px 0px; animation-name: h4xk27">.</span>
+<span class="p a" style="translate: 64px -162px 0px; animation-name: h4xk28">-</span>
+<span class="p a" style="translate: 49px -161px 0px; animation-name: h4xk29">:</span>
+<span class="p a" style="translate: 34px -159px 0px; animation-name: h4xk30">.</span>
+<span class="p a" style="translate: 19px -158px 0px; animation-name: h4xk31">.</span>
+<span class="p a" style="translate: 4px -157px 0px; animation-name: h4xk32">.</span>
+<span class="p a" style="translate: 16px -136px 0px; animation-name: h4xk33">.</span>
+<span class="p a" style="translate: 44px -132px 0px; animation-name: h4xk34">:</span>
+<span class="p a" style="translate: 72px -129px 0px; animation-name: h4xk35">-</span>
+<span class="p a" style="translate: 96px -126px 38px; animation-name: h4xk36">:</span>
+<span class="p a" style="translate: 100px -126px 0px; animation-name: h4xk37">:</span>
+<span class="p a" style="translate: 127px -122px 0px; animation-name: h4xk38">:</span>
+<span class="p a" style="translate: 129px -122px 45px; animation-name: h4xk39">.</span>
+<span class="p a" style="translate: 155px -119px 0px; animation-name: h4xk40">.</span>
+<span class="p a" style="translate: 161px -118px 51px; animation-name: h4xk41">:</span>
+<span class="p a" style="translate: 4px -117px 0px; animation-name: h4xk42">:</span>
+<span class="p a" style="translate: 183px -116px 0px; animation-name: h4xk43">:</span>
+<span class="p a" style="translate: 194px -114px 58px; animation-name: h4xk44">.</span>
+<span class="p a" style="translate: 19px -112px 0px; animation-name: h4xk45">-</span>
+<span class="p a" style="translate: 211px -112px 0px; animation-name: h4xk46">:</span>
+<span class="p a" style="translate: 226px -110px 64px; animation-name: h4xk47">-</span>
+<span class="p a" style="translate: 239px -109px 0px; animation-name: h4xk48">.</span>
+<span class="p a" style="translate: 34px -108px 0px; animation-name: h4xk49">.</span>
+<span class="p a" style="translate: 259px -106px 71px; animation-name: h4xk50">:</span>
+<span class="p a" style="translate: 267px -105px 0px; animation-name: h4xk51">.</span>
+<span class="p a" style="translate: 49px -103px 0px; animation-name: h4xk52">-</span>
+<span class="p a" style="translate: 291px -103px 77px; animation-name: h4xk53">:</span>
+<span class="p a" style="translate: 295px -102px 0px; animation-name: h4xk54">:</span>
+<span class="p a" style="translate: 64px -98px 0px; animation-name: h4xk55">.</span>
+<span class="p a" style="translate: 79px -93px 0px; animation-name: h4xk56">.</span>
+<span class="p a" style="translate: 94px -88px 0px; animation-name: h4xk57">-</span>
+<span class="p a" style="translate: 109px -84px 0px; animation-name: h4xk58">.</span>
+<span class="p a" style="translate: 124px -79px 0px; animation-name: h4xk59">.</span>
+<span class="p a" style="translate: 139px -74px 0px; animation-name: h4xk60">.</span>
+<span class="p a" style="translate: 154px -69px 0px; animation-name: h4xk61">.</span>
+<span class="p a" style="translate: 169px -64px 0px; animation-name: h4xk62">.</span>
+<span class="p a" style="translate: 184px -60px 0px; animation-name: h4xk63">:</span>
+<span class="p a" style="translate: 199px -55px 0px; animation-name: h4xk64">:</span>
+<span class="p a" style="translate: 214px -50px 0px; animation-name: h4xk65">.</span>
+<i class="z1">
+<span class="p a" style="translate: -102px -163px -13px; animation-name: h4xk90, h4xink">=</span>
+<span class="p a" style="translate: -113px -163px -21px; animation-name: h4xk91, h4xink">~</span>
+<span class="p a" style="translate: -127px -163px -21px; animation-name: h4xk92, h4xink">~</span>
+<span class="p a" style="translate: -138px -163px -13px; animation-name: h4xk93, h4xink">~</span>
+<span class="p a" style="translate: -99px -149px -7px; animation-name: h4xk94, h4xink">~</span>
+<span class="p a" style="translate: -107px -149px -18px; animation-name: h4xk95, h4xink">~</span>
+<span class="p a" style="translate: -120px -149px -22px; animation-name: h4xk96, h4xink">~</span>
+<span class="p a" style="translate: -133px -149px -18px; animation-name: h4xk97, h4xink">=</span>
+<span class="p a" style="translate: -141px -149px -7px; animation-name: h4xk98, h4xink">~</span>
+<span class="p a" style="translate: -102px -135px -13px; animation-name: h4xk99, h4xink">~</span>
+<span class="p a" style="translate: -113px -135px -21px; animation-name: h4xk100, h4xink">~</span>
+<span class="p a" style="translate: -127px -135px -21px; animation-name: h4xk101, h4xink">=</span>
+<span class="p a" style="translate: -138px -135px -13px; animation-name: h4xk102, h4xink">=</span>
+<span class="p a" style="translate: -95px -105px -5px; animation-name: h4xk103, h4xink">=</span>
+<span class="p a" style="translate: -99px -105px -15px; animation-name: h4xk104, h4xink">~</span>
+<span class="p a" style="translate: -107px -105px -22px; animation-name: h4xk105, h4xink">=</span>
+<span class="p a" style="translate: -117px -105px -26px; animation-name: h4xk106, h4xink">=</span>
+<span class="p a" style="translate: -128px -105px -25px; animation-name: h4xk107, h4xink">=</span>
+<span class="p a" style="translate: -137px -105px -19px; animation-name: h4xk108, h4xink">~</span>
+<span class="p a" style="translate: -144px -105px -11px; animation-name: h4xk109, h4xink">=</span>
+<span class="p a" style="translate: -146px -105px 0px; animation-name: h4xk110, h4xink">~</span>
+<span class="p a" style="translate: -90px -60px -6px; animation-name: h4xk111, h4xink">~</span>
+<span class="p a" style="translate: -95px -60px -18px; animation-name: h4xk112, h4xink">~</span>
+<span class="p a" style="translate: -105px -60px -26px; animation-name: h4xk113, h4xink">=</span>
+<span class="p a" style="translate: -117px -60px -30px; animation-name: h4xk114, h4xink">~</span>
+<span class="p a" style="translate: -129px -60px -29px; animation-name: h4xk115, h4xink">~</span>
+<span class="p a" style="translate: -140px -60px -23px; animation-name: h4xk116, h4xink">=</span>
+<span class="p a" style="translate: -148px -60px -12px; animation-name: h4xk117, h4xink">~</span>
+<span class="p a" style="translate: -150px -60px 0px; animation-name: h4xk118, h4xink">~</span>
+<span class="p a" style="translate: -86px -15px -7px; animation-name: h4xk119, h4xink">~</span>
+<span class="p a" style="translate: -92px -15px -20px; animation-name: h4xk120, h4xink">=</span>
+<span class="p a" style="translate: -103px -15px -30px; animation-name: h4xk121, h4xink">~</span>
+<span class="p a" style="translate: -116px -15px -35px; animation-name: h4xk122, h4xink">=</span>
+<span class="p a" style="translate: -131px -15px -33px; animation-name: h4xk123, h4xink">=</span>
+<span class="p a" style="translate: -143px -15px -26px; animation-name: h4xk124, h4xink">~</span>
+<span class="p a" style="translate: -152px -15px -14px; animation-name: h4xk125, h4xink">=</span>
+<span class="p a" style="translate: -155px -15px 0px; animation-name: h4xk126, h4xink">=</span>
+<span class="p a" style="translate: -82px 30px -8px; animation-name: h4xk127, h4xink">=</span>
+<span class="p a" style="translate: -88px 30px -23px; animation-name: h4xk128, h4xink">=</span>
+<span class="p a" style="translate: -100px 30px -34px; animation-name: h4xk129, h4xink">~</span>
+<span class="p a" style="translate: -116px 30px -39px; animation-name: h4xk130, h4xink">~</span>
+<span class="p a" style="translate: -132px 30px -37px; animation-name: h4xk131">~</span>
+<span class="p a" style="translate: -146px 30px -29px; animation-name: h4xk132">=</span>
+<span class="p a" style="translate: -156px 30px -16px; animation-name: h4xk133">~</span>
+<span class="p a" style="translate: -159px 30px 0px; animation-name: h4xk134">~</span>
+<span class="p a" style="translate: -77px 75px -9px; animation-name: h4xk135, h4xink">~</span>
+<span class="p a" style="translate: -85px 75px -25px; animation-name: h4xk136, h4xink">=</span>
+<span class="p a" style="translate: -98px 75px -38px; animation-name: h4xk137, h4xink">=</span>
+<span class="p a" style="translate: -115px 75px -43px; animation-name: h4xk138, h4xink">=</span>
+<span class="p a" style="translate: -133px 75px -41px; animation-name: h4xk139, h4xink">~</span>
+<span class="p a" style="translate: -149px 75px -32px; animation-name: h4xk140">~</span>
+<span class="p a" style="translate: -160px 75px -18px; animation-name: h4xk141">=</span>
+<span class="p a" style="translate: -163px 75px 0px; animation-name: h4xk142">=</span>
+<span class="p a" style="translate: -73px 120px -10px; animation-name: h4xk143, h4xink">~</span>
+<span class="p a" style="translate: -81px 120px -28px; animation-name: h4xk144, h4xink">~</span>
+<span class="p a" style="translate: -115px 120px -48px; animation-name: h4xk145, h4xink">~</span>
+<span class="p a" style="translate: -135px 120px -45px; animation-name: h4xk146, h4xink">=</span>
+<span class="p a" style="translate: -152px 120px -36px; animation-name: h4xk147, h4xink">=</span>
+<span class="p a" style="translate: -164px 120px -19px; animation-name: h4xk148, h4xink">=</span>
+<span class="p a" style="translate: -168px 120px 0px; animation-name: h4xk149, h4xink">~</span>
+<span class="p a" style="translate: -317px 213px -100px; animation-name: h4xk150, h4xink">=</span>
+<span class="p a" style="translate: -338px 216px -50px; animation-name: h4xk151, h4xink">=</span>
+<span class="p a" style="translate: -96px 120px -41px; animation-name: h4xk152, h4xink">=</span>
+<span class="p a" style="translate: -324px 213px -150px; animation-name: h4xk153, h4xink">=</span>
+<span class="p a" style="translate: -345px 213px -200px; animation-name: h4xk154, h4xink">~</span>
+<span class="p a" style="translate: -226px 216px -150px; animation-name: h4xk155, h4xink">=</span>
+<span class="p a" style="translate: -275px 216px -200px; animation-name: h4xk156, h4xink">~</span>
+<span class="p a" style="translate: -107px 216px -200px; animation-name: h4xk157, h4xink">~</span>
+<span class="p a" style="translate: -191px 216px -200px; animation-name: h4xk158, h4xink">=</span>
+<span class="p a" style="translate: -9px 213px -200px; animation-name: h4xk159, h4xink">~</span>
+<span class="p a" style="translate: 47px 213px -200px; animation-name: h4xk160, h4xink">~</span>
+<span class="p a" style="translate: 33px 216px -100px; animation-name: h4xk161, h4xink">=</span>
+<span class="p a" style="translate: 26px 216px -150px; animation-name: h4xk162, h4xink">~</span>
+<span class="p a" style="translate: 124px 213px -150px; animation-name: h4xk163, h4xink">~</span>
+<span class="p a" style="translate: 131px 213px -200px; animation-name: h4xk164, h4xink">=</span>
+<span class="p a" style="translate: 89px 216px -100px; animation-name: h4xk165, h4xink">~</span>
+<span class="p a" style="translate: 96px 213px -50px; animation-name: h4xk166, h4xink">~</span>
+<span class="p a" style="translate: 187px 213px -100px; animation-name: h4xk167, h4xink">~</span>
+<span class="p a" style="translate: 208px 213px -150px; animation-name: h4xk168, h4xink">=</span>
+<span class="p a" style="translate: 292px 213px -150px; animation-name: h4xk169, h4xink">~</span>
+<span class="p a" style="translate: 229px 216px -200px; animation-name: h4xk170, h4xink">=</span>
+<span class="p a" style="translate: 285px 216px -200px; animation-name: h4xk171, h4xink">~</span>
+<span class="p a" style="translate: 152px 213px -50px; animation-name: h4xk172, h4xink">~</span>
+<span class="p a" style="translate: 236px 213px -50px; animation-name: h4xk173, h4xink">~</span>
+<span class="p a" style="translate: 271px 213px -100px; animation-name: h4xk174, h4xink">~</span>
+<span class="p a" style="translate: 334px 216px -50px; animation-name: h4xk175, h4xink">~</span>
+<span class="p a" style="translate: 159px 213px 0px; animation-name: h4xk176, h4xink">~</span>
+<span class="p a" style="translate: 215px 213px 0px; animation-name: h4xk177, h4xink">=</span>
+<span class="p a" style="translate: 299px 213px 0px; animation-name: h4xk178, h4xink">~</span>
+<span class="p a" style="translate: 61px 216px 0px; animation-name: h4xk179, h4xink">~</span>
+<span class="p a" style="translate: -96px 120px 41px; animation-name: h4xk180, h4xink">~</span>
+<span class="p a" style="translate: -98px -163px 0px; animation-name: h4xk181, h4xink">=</span>
+<span class="p a" style="translate: -102px -163px 13px; animation-name: h4xk182, h4xink">~</span>
+<span class="p a" style="translate: -113px -163px 21px; animation-name: h4xk183, h4xink">~</span>
+<span class="p a" style="translate: -127px -163px 21px; animation-name: h4xk184, h4xink">=</span>
+<span class="p a" style="translate: -138px -163px 13px; animation-name: h4xk185, h4xink">~</span>
+<span class="p a" style="translate: -142px -163px 0px; animation-name: h4xk186, h4xink">=</span>
+<span class="p a" style="translate: -99px -149px 7px; animation-name: h4xk187, h4xink">=</span>
+<span class="p a" style="translate: -107px -149px 18px; animation-name: h4xk188, h4xink">=</span>
+<span class="p a" style="translate: -120px -149px 22px; animation-name: h4xk189, h4xink">=</span>
+<span class="p a" style="translate: -133px -149px 18px; animation-name: h4xk190, h4xink">=</span>
+<span class="p a" style="translate: -141px -149px 7px; animation-name: h4xk191, h4xink">=</span>
+<span class="p a" style="translate: -98px -135px 0px; animation-name: h4xk192, h4xink">~</span>
+<span class="p a" style="translate: -102px -135px 13px; animation-name: h4xk193, h4xink">=</span>
+<span class="p a" style="translate: -113px -135px 21px; animation-name: h4xk194, h4xink">~</span>
+<span class="p a" style="translate: -127px -135px 21px; animation-name: h4xk195, h4xink">~</span>
+<span class="p a" style="translate: -138px -135px 13px; animation-name: h4xk196, h4xink">~</span>
+<span class="p a" style="translate: -142px -135px 0px; animation-name: h4xk197, h4xink">~</span>
+<span class="p a" style="translate: -95px -105px 6px; animation-name: h4xk198, h4xink">~</span>
+<span class="p a" style="translate: -99px -105px 15px; animation-name: h4xk199, h4xink">~</span>
+<span class="p a" style="translate: -107px -105px 23px; animation-name: h4xk200, h4xink">~</span>
+<span class="p a" style="translate: -117px -105px 26px; animation-name: h4xk201, h4xink">~</span>
+<span class="p a" style="translate: -128px -105px 25px; animation-name: h4xk202, h4xink">~</span>
+<span class="p a" style="translate: -138px -105px 19px; animation-name: h4xk203, h4xink">=</span>
+<span class="p a" style="translate: -144px -105px 10px; animation-name: h4xk204, h4xink">~</span>
+<span class="p a" style="translate: -90px -60px 6px; animation-name: h4xk205, h4xink">~</span>
+<span class="p a" style="translate: -96px -60px 18px; animation-name: h4xk206, h4xink">=</span>
+<span class="p a" style="translate: -105px -60px 26px; animation-name: h4xk207, h4xink">=</span>
+<span class="p a" style="translate: -117px -60px 30px; animation-name: h4xk208, h4xink">=</span>
+<span class="p a" style="translate: -130px -60px 29px; animation-name: h4xk209, h4xink">=</span>
+<span class="p a" style="translate: -140px -60px 22px; animation-name: h4xk210, h4xink">~</span>
+<span class="p a" style="translate: -148px -60px 12px; animation-name: h4xk211, h4xink">~</span>
+<span class="p a" style="translate: -86px -15px 7px; animation-name: h4xk212, h4xink">~</span>
+<span class="p a" style="translate: -92px -15px 21px; animation-name: h4xk213, h4xink">~</span>
+<span class="p a" style="translate: -103px -15px 30px; animation-name: h4xk214, h4xink">~</span>
+<span class="p a" style="translate: -117px -15px 35px; animation-name: h4xk215, h4xink">~</span>
+<span class="p a" style="translate: -131px -15px 33px; animation-name: h4xk216, h4xink">~</span>
+<span class="p a" style="translate: -143px -15px 26px; animation-name: h4xk217, h4xink">=</span>
+<span class="p a" style="translate: -152px -15px 14px; animation-name: h4xk218, h4xink">=</span>
+<span class="p a" style="translate: -82px 30px 8px; animation-name: h4xk219, h4xink">~</span>
+<span class="p a" style="translate: -88px 30px 23px; animation-name: h4xk220, h4xink">~</span>
+<span class="p a" style="translate: -101px 30px 34px; animation-name: h4xk221, h4xink">=</span>
+<span class="p a" style="translate: -116px 30px 39px; animation-name: h4xk222, h4xink">=</span>
+<span class="p a" style="translate: -132px 30px 37px; animation-name: h4xk223, h4xink">=</span>
+<span class="p a" style="translate: -146px 30px 29px; animation-name: h4xk224, h4xink">~</span>
+<span class="p a" style="translate: -156px 30px 16px; animation-name: h4xk225">=</span>
+<span class="p a" style="translate: -78px 75px 9px; animation-name: h4xk226, h4xink">=</span>
+<span class="p a" style="translate: -85px 75px 26px; animation-name: h4xk227, h4xink">=</span>
+<span class="p a" style="translate: -98px 75px 38px; animation-name: h4xk228, h4xink">~</span>
+<span class="p a" style="translate: -116px 75px 43px; animation-name: h4xk229, h4xink">=</span>
+<span class="p a" style="translate: -133px 75px 41px; animation-name: h4xk230, h4xink">=</span>
+<span class="p a" style="translate: -149px 75px 32px; animation-name: h4xk231, h4xink">~</span>
+<span class="p a" style="translate: -160px 75px 18px; animation-name: h4xk232">~</span>
+<span class="p a" style="translate: -73px 120px 10px; animation-name: h4xk233, h4xink">~</span>
+<span class="p a" style="translate: -81px 120px 28px; animation-name: h4xk234, h4xink">=</span>
+<span class="p a" style="translate: -115px 120px 48px; animation-name: h4xk235, h4xink">=</span>
+<span class="p a" style="translate: -135px 120px 45px; animation-name: h4xk236, h4xink">=</span>
+<span class="p a" style="translate: -152px 120px 36px; animation-name: h4xk237, h4xink">=</span>
+<span class="p a" style="translate: -164px 120px 19px; animation-name: h4xk238, h4xink">~</span>
+<span class="p a" style="translate: -310px 216px 50px; animation-name: h4xk239, h4xink">~</span>
+<span class="p" style="translate: -117px -189px -10px; animation-name: h4xk370">#</span>
+<span class="p" style="translate: -128px -189px -6px; animation-name: h4xk371">+</span>
+<span class="p" style="translate: -107px -177px -13px; animation-name: h4xk372">#</span>
+<span class="p" style="translate: -120px -177px -18px; animation-name: h4xk373">=</span>
+<span class="p" style="translate: -133px -177px -13px; animation-name: h4xk374">#</span>
+<span class="p" style="translate: -56px -131px -16px; animation-name: h4xk375">#</span>
+<span class="p" style="translate: -150px -131px -59px; animation-name: h4xk376">#</span>
+<span class="p" style="translate: -173px -131px -40px; animation-name: h4xk377">=</span>
+<span class="p" style="translate: -185px -131px -13px; animation-name: h4xk378">=</span>
+<span class="p" style="translate: -80px -119px -23px; animation-name: h4xk379">#</span>
+<span class="p" style="translate: -130px -119px -45px; animation-name: h4xk380">=</span>
+<span class="p" style="translate: -154px -119px -31px; animation-name: h4xk381">#</span>
+<span class="p" style="translate: -166px -119px -5px; animation-name: h4xk382">+</span>
+<span class="p" style="translate: -57px -115px -19px; animation-name: h4xk383">+</span>
+<span class="p" style="translate: -147px -115px -60px; animation-name: h4xk384">#</span>
+<span class="p" style="translate: -163px -115px -50px; animation-name: h4xk385">/</span>
+<span class="p" style="translate: -176px -115px -36px; animation-name: h4xk386">/</span>
+<span class="p" style="translate: -183px -115px -19px; animation-name: h4xk387">+</span>
+<span class="p" style="translate: -92px -82px -4px; animation-name: h4xk388">+</span>
+<span class="p" style="translate: -97px -82px -16px; animation-name: h4xk389">+</span>
+<span class="p" style="translate: -106px -82px -24px; animation-name: h4xk390">+</span>
+<span class="p" style="translate: -118px -82px -28px; animation-name: h4xk391">+</span>
+<span class="p" style="translate: -130px -82px -26px; animation-name: h4xk392">#</span>
+<span class="p" style="translate: -141px -82px -19px; animation-name: h4xk393">/</span>
+<span class="p" style="translate: -147px -82px -8px; animation-name: h4xk394">=</span>
+<span class="p" style="translate: -88px -37px -4px; animation-name: h4xk395">#</span>
+<span class="p" style="translate: -92px -37px -17px; animation-name: h4xk396">#</span>
+<span class="p" style="translate: -103px -37px -28px; animation-name: h4xk397">#</span>
+<span class="p" style="translate: -116px -37px -32px; animation-name: h4xk398">=</span>
+<span class="p" style="translate: -131px -37px -31px; animation-name: h4xk399">=</span>
+<span class="p" style="translate: -143px -37px -23px; animation-name: h4xk400">#</span>
+<span class="p" style="translate: -151px -37px -11px; animation-name: h4xk401">=</span>
+<span class="p" style="translate: -83px 8px -3px; animation-name: h4xk402">#</span>
+<span class="p" style="translate: -88px 8px -19px; animation-name: h4xk403">/</span>
+<span class="p" style="translate: -100px 8px -31px; animation-name: h4xk404">#</span>
+<span class="p" style="translate: -115px 8px -37px; animation-name: h4xk405">+</span>
+<span class="p" style="translate: -131px 8px -35px; animation-name: h4xk406">/</span>
+<span class="p" style="translate: -145px 8px -27px; animation-name: h4xk407">=</span>
+<span class="p" style="translate: -155px 8px -13px; animation-name: h4xk408">#</span>
+<span class="p" style="translate: -79px 53px -2px; animation-name: h4xk409">=</span>
+<span class="p" style="translate: -84px 53px -20px; animation-name: h4xk410">=</span>
+<span class="p" style="translate: -96px 53px -34px; animation-name: h4xk411">/</span>
+<span class="p" style="translate: -113px 53px -41px; animation-name: h4xk412">/</span>
+<span class="p" style="translate: -131px 53px -40px; animation-name: h4xk413">=</span>
+<span class="p" style="translate: -148px 53px -31px; animation-name: h4xk414">+</span>
+<span class="p" style="translate: -158px 53px -16px; animation-name: h4xk415">#</span>
+<span class="p" style="translate: -74px 98px -1px; animation-name: h4xk416">=</span>
+<span class="p" style="translate: -79px 98px -21px; animation-name: h4xk417">+</span>
+<span class="p" style="translate: -93px 98px -36px; animation-name: h4xk418">#</span>
+<span class="p" style="translate: -111px 98px -45px; animation-name: h4xk419">+</span>
+<span class="p" style="translate: -131px 98px -44px; animation-name: h4xk420">=</span>
+<span class="p" style="translate: -149px 98px -35px; animation-name: h4xk421">#</span>
+<span class="p" style="translate: -162px 98px -19px; animation-name: h4xk422">=</span>
+<span class="p" style="translate: -75px 143px -22px; animation-name: h4xk423">=</span>
+<span class="p" style="translate: -131px 143px -49px; animation-name: h4xk424">+</span>
+<span class="p" style="translate: -151px 143px -39px; animation-name: h4xk425">#</span>
+<span class="p" style="translate: -165px 143px -22px; animation-name: h4xk426">=</span>
+<span class="p" style="translate: -60px 154px -25px; animation-name: h4xk427">+</span>
+<span class="p" style="translate: -179px 155px -24px; animation-name: h4xk428">=</span>
+<span class="p" style="translate: -171px 157px -51px; animation-name: h4xk429">+</span>
+<span class="p" style="translate: -203px 170px -83px; animation-name: h4xk430">/</span>
+<span class="p" style="translate: -208px 171px -24px; animation-name: h4xk431">+</span>
+<span class="p" style="translate: -208px 171px -51px; animation-name: h4xk432">/</span>
+<span class="p" style="translate: -251px 186px -28px; animation-name: h4xk433">=</span>
+<span class="p" style="translate: -241px 187px -88px; animation-name: h4xk434">#</span>
+<span class="p" style="translate: -249px 189px -57px; animation-name: h4xk435">=</span>
+<span class="p" style="translate: -242px 201px -75px; animation-name: h4xk436">=</span>
+<span class="p" style="translate: -246px 201px -49px; animation-name: h4xk437">#</span>
+<span class="p" style="translate: -255px 205px -25px; animation-name: h4xk438">=</span>
+<span class="p" style="translate: -69px -131px -42px; animation-name: h4xk439">+</span>
+<span class="p" style="translate: -93px -131px -60px; animation-name: h4xk440">+</span>
+<span class="p" style="translate: -122px -131px -66px; animation-name: h4xk441">#</span>
+<span class="p" style="translate: -101px -119px -42px; animation-name: h4xk442">+</span>
+<span class="p" style="translate: -64px -115px -36px; animation-name: h4xk443">=</span>
+<span class="p" style="translate: -77px -115px -50px; animation-name: h4xk444">/</span>
+<span class="p" style="translate: -93px -115px -60px; animation-name: h4xk445">+</span>
+<span class="p" style="translate: -111px -115px -65px; animation-name: h4xk446">=</span>
+<span class="p" style="translate: -129px -115px -65px; animation-name: h4xk447">/</span>
+<span class="p" style="translate: -89px 143px -39px; animation-name: h4xk448">#</span>
+<span class="p" style="translate: -109px 143px -49px; animation-name: h4xk449">=</span>
+<span class="p" style="translate: -150px 155px -74px; animation-name: h4xk450">=</span>
+<span class="p" style="translate: -91px 155px -69px; animation-name: h4xk451">#</span>
+<span class="p" style="translate: -120px 156px -88px; animation-name: h4xk452">=</span>
+<span class="p" style="translate: -73px 157px -47px; animation-name: h4xk453">#</span>
+<span class="p" style="translate: -185px 171px -112px; animation-name: h4xk454">+</span>
+<span class="p" style="translate: -120px 171px -114px; animation-name: h4xk455">=</span>
+<span class="p" style="translate: -153px 172px -123px; animation-name: h4xk456">#</span>
+<span class="p" style="translate: -163px 189px -133px; animation-name: h4xk457">+</span>
+<span class="p" style="translate: -222px 189px -114px; animation-name: h4xk458">=</span>
+<span class="p" style="translate: -199px 189px -138px; animation-name: h4xk459">#</span>
+<span class="p" style="translate: -133px 189px -128px; animation-name: h4xk460">/</span>
+<span class="p" style="translate: -202px 202px -165px; animation-name: h4xk461">/</span>
+<span class="p" style="translate: -224px 203px -137px; animation-name: h4xk462">#</span>
+<span class="p" style="translate: -238px 203px -108px; animation-name: h4xk463">+</span>
+<span class="p" style="translate: -53px 170px -67px; animation-name: h4xk464">=</span>
+<span class="p" style="translate: -30px 170px -52px; animation-name: h4xk465">#</span>
+<span class="p" style="translate: -72px 170px -83px; animation-name: h4xk466">#</span>
+<span class="p" style="translate: -94px 172px -96px; animation-name: h4xk467">=</span>
+<span class="p" style="translate: -85px 186px -107px; animation-name: h4xk468">=</span>
+<span class="p" style="translate: -63px 187px -100px; animation-name: h4xk469">+</span>
+<span class="p" style="translate: -107px 188px -122px; animation-name: h4xk470">#</span>
+<span class="p" style="translate: -171px 201px -180px; animation-name: h4xk471">+</span>
+<span class="p" style="translate: -79px 202px -145px; animation-name: h4xk472">/</span>
+<span class="p" style="translate: -56px 203px -129px; animation-name: h4xk473">#</span>
+<span class="p" style="translate: -136px 203px -175px; animation-name: h4xk474">+</span>
+<span class="p" style="translate: -105px 204px -162px; animation-name: h4xk475">=</span>
+<span class="p" style="translate: -43px 204px -101px; animation-name: h4xk476">#</span>
+<span class="p" style="translate: -9px 170px -30px; animation-name: h4xk477">#</span>
+<span class="p" style="translate: -2px 188px -86px; animation-name: h4xk478">/</span>
+<span class="p" style="translate: -38px 188px -91px; animation-name: h4xk479">=</span>
+<span class="p" style="translate: -18px 205px -93px; animation-name: h4xk480">+</span>
+<span class="p" style="translate: 21px 185px -63px; animation-name: h4xk481">#</span>
+<span class="p" style="translate: 5px 204px -77px; animation-name: h4xk482">=</span>
+<span class="p" style="translate: 31px 189px -32px; animation-name: h4xk483">=</span>
+<span class="p" style="translate: 29px 201px -58px; animation-name: h4xk484">#</span>
+<span class="p" style="translate: 48px 204px -31px; animation-name: h4xk485">=</span>
+<span class="p" style="translate: 8px 170px 0px; animation-name: h4xk486">#</span>
+<span class="p" style="translate: 41px 189px 0px; animation-name: h4xk487">#</span>
+<span class="p" style="translate: 52px 204px 0px; animation-name: h4xk488">#</span>
+<span class="p" style="translate: 66px 201px 35px; animation-name: h4xk489">+</span>
+<span class="p" style="translate: 18px 189px 29px; animation-name: h4xk490">+</span>
+<span class="p" style="translate: 54px 205px 68px; animation-name: h4xk491">#</span>
+<span class="p" style="translate: 0px 203px 110px; animation-name: h4xk492">+</span>
+<span class="p" style="translate: 33px 205px 95px; animation-name: h4xk493">=</span>
+<span class="p" style="translate: -23px 170px 56px; animation-name: h4xk494">=</span>
+<span class="p" style="translate: -26px 185px 69px; animation-name: h4xk495">#</span>
+<span class="p" style="translate: -38px 186px 91px; animation-name: h4xk496">=</span>
+<span class="p" style="translate: -4px 187px 52px; animation-name: h4xk497">/</span>
+<span class="p" style="translate: -35px 204px 113px; animation-name: h4xk498">#</span>
+<span class="p" style="translate: -46px 171px 74px; animation-name: h4xk499">=</span>
+<span class="p" style="translate: -73px 173px 81px; animation-name: h4xk500">=</span>
+<span class="p" style="translate: -60px 185px 105px; animation-name: h4xk501">/</span>
+<span class="p" style="translate: -80px 187px 122px; animation-name: h4xk502">=</span>
+<span class="p" style="translate: -137px 189px 159px; animation-name: h4xk503">#</span>
+<span class="p" style="translate: -106px 189px 137px; animation-name: h4xk504">#</span>
+<span class="p" style="translate: -57px 202px 127px; animation-name: h4xk505">#</span>
+<span class="p" style="translate: -85px 203px 124px; animation-name: h4xk506">#</span>
+<span class="p" style="translate: -107px 203px 143px; animation-name: h4xk507">#</span>
+<span class="p" style="translate: -133px 204px 145px; animation-name: h4xk508">#</span>
+<span class="p" style="translate: -67px -131px 40px; animation-name: h4xk509">#</span>
+<span class="p" style="translate: -90px -131px 59px; animation-name: h4xk510">/</span>
+<span class="p" style="translate: -118px -131px 66px; animation-name: h4xk511">=</span>
+<span class="p" style="translate: -64px -115px 36px; animation-name: h4xk512">#</span>
+<span class="p" style="translate: -77px -115px 50px; animation-name: h4xk513">=</span>
+<span class="p" style="translate: -93px -115px 60px; animation-name: h4xk514">/</span>
+<span class="p" style="translate: -111px -115px 65px; animation-name: h4xk515">=</span>
+<span class="p" style="translate: -129px -115px 65px; animation-name: h4xk516">+</span>
+<span class="p" style="translate: -89px 143px 39px; animation-name: h4xk517">+</span>
+<span class="p" style="translate: -109px 143px 49px; animation-name: h4xk518">#</span>
+<span class="p" style="translate: -42px 154px 32px; animation-name: h4xk519">/</span>
+<span class="p" style="translate: -63px 155px 57px; animation-name: h4xk520">=</span>
+<span class="p" style="translate: -120px 155px 65px; animation-name: h4xk521">=</span>
+<span class="p" style="translate: -149px 156px 70px; animation-name: h4xk522">#</span>
+<span class="p" style="translate: -95px 156px 59px; animation-name: h4xk523">=</span>
+<span class="p" style="translate: -185px 169px 112px; animation-name: h4xk524">+</span>
+<span class="p" style="translate: -150px 169px 112px; animation-name: h4xk525">=</span>
+<span class="p" style="translate: -97px 170px 85px; animation-name: h4xk526">=</span>
+<span class="p" style="translate: -206px 170px 86px; animation-name: h4xk527">#</span>
+<span class="p" style="translate: -120px 171px 104px; animation-name: h4xk528">=</span>
+<span class="p" style="translate: -214px 186px 104px; animation-name: h4xk529">=</span>
+<span class="p" style="translate: -200px 186px 139px; animation-name: h4xk530">/</span>
+<span class="p" style="translate: -171px 189px 157px; animation-name: h4xk531">=</span>
+<span class="p" style="translate: -227px 202px 142px; animation-name: h4xk532">=</span>
+<span class="p" style="translate: -165px 202px 159px; animation-name: h4xk533">#</span>
+<span class="p" style="translate: -199px 203px 159px; animation-name: h4xk534">#</span>
+<span class="p" style="translate: -261px 205px 128px; animation-name: h4xk535">/</span>
+<span class="p" style="translate: -120px -237px 0px; animation-name: h4xk536">/</span>
+<span class="p" style="translate: -120px -225px 0px; animation-name: h4xk537">=</span>
+<span class="p" style="translate: -120px -213px 0px; animation-name: h4xk538">+</span>
+<span class="p" style="translate: -120px -201px 0px; animation-name: h4xk539">#</span>
+<span class="p" style="translate: -110px -189px 0px; animation-name: h4xk540">#</span>
+<span class="p" style="translate: -117px -189px 10px; animation-name: h4xk541">/</span>
+<span class="p" style="translate: -128px -189px 6px; animation-name: h4xk542">=</span>
+<span class="p" style="translate: -102px -177px 0px; animation-name: h4xk543">#</span>
+<span class="p" style="translate: -107px -177px 13px; animation-name: h4xk544">#</span>
+<span class="p" style="translate: -120px -177px 18px; animation-name: h4xk545">+</span>
+<span class="p" style="translate: -133px -177px 13px; animation-name: h4xk546">#</span>
+<span class="p" style="translate: -138px -177px 0px; animation-name: h4xk547">/</span>
+<span class="p" style="translate: -55px -131px 13px; animation-name: h4xk548">/</span>
+<span class="p" style="translate: -147px -131px 60px; animation-name: h4xk549">#</span>
+<span class="p" style="translate: -171px -131px 42px; animation-name: h4xk550">/</span>
+<span class="p" style="translate: -184px -131px 16px; animation-name: h4xk551">#</span>
+<span class="p" style="translate: -74px -119px 5px; animation-name: h4xk552">=</span>
+<span class="p" style="translate: -86px -119px 31px; animation-name: h4xk553">=</span>
+<span class="p" style="translate: -110px -119px 45px; animation-name: h4xk554">#</span>
+<span class="p" style="translate: -139px -119px 42px; animation-name: h4xk555">+</span>
+<span class="p" style="translate: -160px -119px 23px; animation-name: h4xk556">+</span>
+<span class="p" style="translate: -54px -115px 0px; animation-name: h4xk557">+</span>
+<span class="p" style="translate: -57px -115px 19px; animation-name: h4xk558">#</span>
+<span class="p" style="translate: -147px -115px 60px; animation-name: h4xk559">#</span>
+<span class="p" style="translate: -163px -115px 50px; animation-name: h4xk560">=</span>
+<span class="p" style="translate: -176px -115px 36px; animation-name: h4xk561">#</span>
+</i>
+<i class="z2">
+<span class="p a" style="translate: 229px -45px 0px; animation-name: h4xk66, h4xink">-</span>
+<span class="p a" style="translate: 244px -40px 0px; animation-name: h4xk67, h4xink">:</span>
+<span class="p a" style="translate: 259px -36px 0px; animation-name: h4xk68, h4xink">.</span>
+<span class="p a" style="translate: 274px -31px 0px; animation-name: h4xk69, h4xink">-</span>
+<span class="p a" style="translate: 289px -26px 0px; animation-name: h4xk70, h4xink">-</span>
+<span class="p a" style="translate: 304px -21px 0px; animation-name: h4xk71, h4xink">.</span>
+<span class="p a" style="translate: 31px -134px 25px; animation-name: h4xk72, h4xink">:</span>
+<span class="p a" style="translate: 64px -130px 32px; animation-name: h4xk73, h4xink">.</span>
+<span class="p a" style="translate: -1px -138px 19px; animation-name: h4xk74, h4xink">:</span>
+<span class="p a" style="translate: -11px -156px 0px; animation-name: h4xk75, h4xink">:</span>
+<span class="p a" style="translate: -26px -155px 0px; animation-name: h4xk76, h4xink">.</span>
+<span class="p a" style="translate: -41px -153px 0px; animation-name: h4xk77, h4xink">:</span>
+<span class="p a" style="translate: -56px -152px 0px; animation-name: h4xk78, h4xink">-</span>
+<span class="p a" style="translate: -71px -151px 0px; animation-name: h4xk79, h4xink">.</span>
+<span class="p a" style="translate: -68px -146px 0px; animation-name: h4xk80, h4xink">.</span>
+<span class="p a" style="translate: -66px -145px 6px; animation-name: h4xk81, h4xink">:</span>
+<span class="p a" style="translate: -40px -142px 0px; animation-name: h4xk82, h4xink">-</span>
+<span class="p a" style="translate: -34px -142px 12px; animation-name: h4xk83, h4xink">-</span>
+<span class="p a" style="translate: -71px -141px 0px; animation-name: h4xk84, h4xink">.</span>
+<span class="p a" style="translate: -12px -139px 0px; animation-name: h4xk85, h4xink">-</span>
+<span class="p a" style="translate: -56px -136px 0px; animation-name: h4xk86, h4xink">.</span>
+<span class="p a" style="translate: -41px -132px 0px; animation-name: h4xk87, h4xink">:</span>
+<span class="p a" style="translate: -26px -127px 0px; animation-name: h4xk88, h4xink">.</span>
+<span class="p a" style="translate: -11px -122px 0px; animation-name: h4xk89, h4xink">:</span>
+<span class="p" style="translate: -183px -115px 19px; animation-name: h4xk562">=</span>
+<span class="p" style="translate: -186px -115px 0px; animation-name: h4xk563">#</span>
+<span class="p" style="translate: -93px -82px 8px; animation-name: h4xk564">#</span>
+<span class="p" style="translate: -99px -82px 19px; animation-name: h4xk565">#</span>
+<span class="p" style="translate: -110px -82px 26px; animation-name: h4xk566">#</span>
+<span class="p" style="translate: -122px -82px 28px; animation-name: h4xk567">=</span>
+<span class="p" style="translate: -134px -82px 24px; animation-name: h4xk568">#</span>
+<span class="p" style="translate: -143px -82px 16px; animation-name: h4xk569">+</span>
+<span class="p" style="translate: -148px -82px 4px; animation-name: h4xk570">/</span>
+<span class="p" style="translate: -89px -37px 11px; animation-name: h4xk571">=</span>
+<span class="p" style="translate: -97px -37px 23px; animation-name: h4xk572">#</span>
+<span class="p" style="translate: -109px -37px 31px; animation-name: h4xk573">#</span>
+<span class="p" style="translate: -124px -37px 32px; animation-name: h4xk574">=</span>
+<span class="p" style="translate: -137px -37px 28px; animation-name: h4xk575">+</span>
+<span class="p" style="translate: -148px -37px 17px; animation-name: h4xk576">/</span>
+<span class="p" style="translate: -152px -37px 4px; animation-name: h4xk577">#</span>
+<span class="p" style="translate: -85px 8px 13px; animation-name: h4xk578">+</span>
+<span class="p" style="translate: -95px 8px 27px; animation-name: h4xk579">#</span>
+<span class="p" style="translate: -109px 8px 35px; animation-name: h4xk580">/</span>
+<span class="p" style="translate: -125px 8px 37px; animation-name: h4xk581">#</span>
+<span class="p" style="translate: -140px 8px 31px; animation-name: h4xk582">#</span>
+<span class="p" style="translate: -152px 8px 19px; animation-name: h4xk583">=</span>
+<span class="p" style="translate: -157px 8px 3px; animation-name: h4xk584">+</span>
+<span class="p" style="translate: -82px 53px 16px; animation-name: h4xk585">#</span>
+<span class="p" style="translate: -92px 53px 31px; animation-name: h4xk586">=</span>
+<span class="p" style="translate: -109px 53px 40px; animation-name: h4xk587">=</span>
+<span class="p" style="translate: -127px 53px 41px; animation-name: h4xk588">#</span>
+<span class="p" style="translate: -144px 53px 34px; animation-name: h4xk589">/</span>
+<span class="p" style="translate: -156px 53px 20px; animation-name: h4xk590">#</span>
+<span class="p" style="translate: -161px 53px 2px; animation-name: h4xk591">=</span>
+<span class="p" style="translate: -78px 98px 19px; animation-name: h4xk592">=</span>
+<span class="p" style="translate: -91px 98px 35px; animation-name: h4xk593">+</span>
+<span class="p" style="translate: -109px 98px 44px; animation-name: h4xk594">=</span>
+<span class="p" style="translate: -129px 98px 45px; animation-name: h4xk595">=</span>
+<span class="p" style="translate: -147px 98px 36px; animation-name: h4xk596">=</span>
+<span class="p" style="translate: -161px 98px 21px; animation-name: h4xk597">=</span>
+<span class="p" style="translate: -166px 98px 1px; animation-name: h4xk598">#</span>
+<span class="p" style="translate: -70px 143px 0px; animation-name: h4xk599">+</span>
+<span class="p" style="translate: -75px 143px 22px; animation-name: h4xk600">=</span>
+<span class="p" style="translate: -131px 143px 49px; animation-name: h4xk601">=</span>
+<span class="p" style="translate: -151px 143px 39px; animation-name: h4xk602">=</span>
+<span class="p" style="translate: -165px 143px 22px; animation-name: h4xk603">#</span>
+<span class="p" style="translate: -170px 143px 0px; animation-name: h4xk604">=</span>
+<span class="p" style="translate: -191px 153px 0px; animation-name: h4xk605">/</span>
+<span class="p" style="translate: -182px 154px 62px; animation-name: h4xk606">/</span>
+<span class="p" style="translate: -195px 156px 31px; animation-name: h4xk607">#</span>
+<span class="p" style="translate: -45px 157px 0px; animation-name: h4xk608">=</span>
+<span class="p" style="translate: -216px 169px 26px; animation-name: h4xk609">+</span>
+<span class="p" style="translate: -210px 170px 0px; animation-name: h4xk610">#</span>
+<span class="p" style="translate: -219px 173px 57px; animation-name: h4xk611">=</span>
+<span class="p" style="translate: -223px 185px 75px; animation-name: h4xk612">/</span>
+<span class="p" style="translate: -232px 186px 50px; animation-name: h4xk613">+</span>
+<span class="p" style="translate: -242px 186px 0px; animation-name: h4xk614">#</span>
+<span class="p" style="translate: -237px 187px 25px; animation-name: h4xk615">/</span>
+<span class="p" style="translate: -269px 201px 28px; animation-name: h4xk616">=</span>
+<span class="p" style="translate: -278px 201px 61px; animation-name: h4xk617">+</span>
+<span class="p" style="translate: -258px 203px 0px; animation-name: h4xk618">/</span>
+<span class="p" style="translate: -271px 205px 93px; animation-name: h4xk619">/</span>
+</i>
+<i class="z3">
+<span class="p" style="translate: -296px 213px -50px; animation-name: h4xk240">.</span>
+<span class="p" style="translate: -275px 216px -100px; animation-name: h4xk241">,</span>
+<span class="p" style="translate: -310px 216px -50px; animation-name: h4xk242">.</span>
+<span class="p" style="translate: -303px 216px -100px; animation-name: h4xk243">,</span>
+<span class="p" style="translate: -233px 213px -200px; animation-name: h4xk244">:</span>
+<span class="p" style="translate: -268px 213px -150px; animation-name: h4xk245">.</span>
+<span class="p" style="translate: -317px 213px -200px; animation-name: h4xk246">:</span>
+<span class="p" style="translate: -254px 216px -150px; animation-name: h4xk247">.</span>
+<span class="p" style="translate: -219px 216px -200px; animation-name: h4xk248">,</span>
+<span class="p" style="translate: -303px 216px -200px; animation-name: h4xk249">:</span>
+<span class="p" style="translate: -338px 216px -150px; animation-name: h4xk250">:</span>
+<span class="p" style="translate: -121px 213px -200px; animation-name: h4xk251">:</span>
+<span class="p" style="translate: -177px 213px -200px; animation-name: h4xk252">.</span>
+<span class="p" style="translate: -16px 213px -150px; animation-name: h4xk253">.</span>
+<span class="p" style="translate: -65px 213px -200px; animation-name: h4xk254">:</span>
+<span class="p" style="translate: -79px 216px -200px; animation-name: h4xk255">.</span>
+<span class="p" style="translate: 12px 213px -150px; animation-name: h4xk256">.</span>
+<span class="p" style="translate: 5px 216px -200px; animation-name: h4xk257">,</span>
+<span class="p" style="translate: 33px 216px -200px; animation-name: h4xk258">.</span>
+<span class="p" style="translate: 61px 216px -200px; animation-name: h4xk259">:</span>
+<span class="p" style="translate: 47px 213px -100px; animation-name: h4xk260">:</span>
+<span class="p" style="translate: 75px 213px -100px; animation-name: h4xk261">:</span>
+<span class="p" style="translate: 96px 213px -150px; animation-name: h4xk262">:</span>
+<span class="p" style="translate: 159px 213px -200px; animation-name: h4xk263">.</span>
+<span class="p" style="translate: 82px 216px -150px; animation-name: h4xk264">:</span>
+<span class="p" style="translate: 138px 216px -150px; animation-name: h4xk265">,</span>
+<span class="p" style="translate: 117px 216px -200px; animation-name: h4xk266">:</span>
+<span class="p" style="translate: 173px 216px -200px; animation-name: h4xk267">:</span>
+<span class="p" style="translate: 159px 213px -100px; animation-name: h4xk268">.</span>
+<span class="p" style="translate: 180px 213px -150px; animation-name: h4xk269">,</span>
+<span class="p" style="translate: 243px 213px -200px; animation-name: h4xk270">,</span>
+<span class="p" style="translate: 271px 213px -200px; animation-name: h4xk271">.</span>
+<span class="p" style="translate: 320px 213px -150px; animation-name: h4xk272">.</span>
+<span class="p" style="translate: 110px 216px -50px; animation-name: h4xk273">.</span>
+<span class="p" style="translate: 145px 216px -100px; animation-name: h4xk274">,</span>
+<span class="p" style="translate: 201px 216px -100px; animation-name: h4xk275">.</span>
+<span class="p" style="translate: 222px 216px -150px; animation-name: h4xk276">:</span>
+<span class="p" style="translate: 250px 216px -150px; animation-name: h4xk277">.</span>
+<span class="p" style="translate: 334px 216px -150px; animation-name: h4xk278">.</span>
+<span class="p" style="translate: 341px 216px -200px; animation-name: h4xk279">:</span>
+<span class="p" style="translate: 208px 213px -50px; animation-name: h4xk280">:</span>
+<span class="p" style="translate: 264px 213px -50px; animation-name: h4xk281">,</span>
+<span class="p" style="translate: 348px 213px -50px; animation-name: h4xk282">.</span>
+<span class="p" style="translate: 138px 216px -50px; animation-name: h4xk283">,</span>
+<span class="p" style="translate: 222px 216px -50px; animation-name: h4xk284">.</span>
+<span class="p" style="translate: 257px 216px -100px; animation-name: h4xk285">:</span>
+<span class="p" style="translate: 278px 216px -50px; animation-name: h4xk286">,</span>
+<span class="p" style="translate: 285px 216px -100px; animation-name: h4xk287">:</span>
+<span class="p" style="translate: 313px 216px -100px; animation-name: h4xk288">:</span>
+<span class="p" style="translate: 103px 213px 0px; animation-name: h4xk289">.</span>
+<span class="p" style="translate: 124px 213px 50px; animation-name: h4xk290">.</span>
+<span class="p" style="translate: 152px 213px 50px; animation-name: h4xk291">:</span>
+<span class="p" style="translate: 187px 213px 0px; animation-name: h4xk292">.</span>
+<span class="p" style="translate: 236px 213px 50px; animation-name: h4xk293">.</span>
+<span class="p" style="translate: 243px 213px 100px; animation-name: h4xk294">.</span>
+<span class="p" style="translate: 264px 213px 50px; animation-name: h4xk295">:</span>
+<span class="p" style="translate: 327px 213px 0px; animation-name: h4xk296">.</span>
+<span class="p" style="translate: 327px 213px 100px; animation-name: h4xk297">.</span>
+<span class="p" style="translate: 348px 213px 50px; animation-name: h4xk298">.</span>
+<span class="p" style="translate: 89px 216px 0px; animation-name: h4xk299">.</span>
+<span class="p" style="translate: 173px 216px 0px; animation-name: h4xk300">.</span>
+<span class="p" style="translate: 166px 216px 50px; animation-name: h4xk301">,</span>
+<span class="p" style="translate: 194px 216px 50px; animation-name: h4xk302">:</span>
+<span class="p" style="translate: 229px 216px 0px; animation-name: h4xk303">.</span>
+<span class="p" style="translate: 257px 216px 100px; animation-name: h4xk304">:</span>
+<span class="p" style="translate: 278px 216px 50px; animation-name: h4xk305">.</span>
+<span class="p" style="translate: 285px 216px 0px; animation-name: h4xk306">:</span>
+<span class="p" style="translate: 306px 216px 50px; animation-name: h4xk307">:</span>
+<span class="p" style="translate: 313px 216px 100px; animation-name: h4xk308">:</span>
+<span class="p" style="translate: 341px 216px 0px; animation-name: h4xk309">.</span>
+<span class="p" style="translate: 68px 213px 50px; animation-name: h4xk310">.</span>
+<span class="p" style="translate: 131px 213px 100px; animation-name: h4xk311">,</span>
+<span class="p" style="translate: 187px 213px 100px; animation-name: h4xk312">:</span>
+<span class="p" style="translate: 180px 213px 150px; animation-name: h4xk313">.</span>
+<span class="p" style="translate: 208px 213px 150px; animation-name: h4xk314">,</span>
+<span class="p" style="translate: 215px 213px 200px; animation-name: h4xk315">.</span>
+<span class="p" style="translate: 243px 213px 200px; animation-name: h4xk316">.</span>
+<span class="p" style="translate: 292px 213px 150px; animation-name: h4xk317">:</span>
+<span class="p" style="translate: 271px 213px 200px; animation-name: h4xk318">.</span>
+<span class="p" style="translate: 320px 213px 150px; animation-name: h4xk319">.</span>
+<span class="p" style="translate: 82px 216px 50px; animation-name: h4xk320">:</span>
+<span class="p" style="translate: 117px 216px 100px; animation-name: h4xk321">.</span>
+<span class="p" style="translate: 166px 216px 150px; animation-name: h4xk322">.</span>
+<span class="p" style="translate: 201px 216px 100px; animation-name: h4xk323">:</span>
+<span class="p" style="translate: 229px 216px 100px; animation-name: h4xk324">,</span>
+<span class="p" style="translate: 222px 216px 150px; animation-name: h4xk325">:</span>
+<span class="p" style="translate: 229px 216px 200px; animation-name: h4xk326">.</span>
+<span class="p" style="translate: 278px 216px 150px; animation-name: h4xk327">,</span>
+<span class="p" style="translate: 285px 216px 200px; animation-name: h4xk328">.</span>
+<span class="p" style="translate: 334px 216px 150px; animation-name: h4xk329">.</span>
+<span class="p" style="translate: 341px 216px 200px; animation-name: h4xk330">.</span>
+<span class="p" style="translate: 75px 213px 100px; animation-name: h4xk331">:</span>
+<span class="p" style="translate: 68px 213px 150px; animation-name: h4xk332">:</span>
+<span class="p" style="translate: 96px 213px 150px; animation-name: h4xk333">,</span>
+<span class="p" style="translate: 103px 213px 200px; animation-name: h4xk334">.</span>
+<span class="p" style="translate: 159px 213px 200px; animation-name: h4xk335">:</span>
+<span class="p" style="translate: 89px 216px 100px; animation-name: h4xk336">:</span>
+<span class="p" style="translate: 110px 216px 150px; animation-name: h4xk337">.</span>
+<span class="p" style="translate: 117px 216px 200px; animation-name: h4xk338">.</span>
+<span class="p" style="translate: 145px 216px 200px; animation-name: h4xk339">:</span>
+<span class="p" style="translate: 40px 213px 150px; animation-name: h4xk340">,</span>
+<span class="p" style="translate: 47px 213px 200px; animation-name: h4xk341">.</span>
+<span class="p" style="translate: 54px 216px 150px; animation-name: h4xk342">:</span>
+<span class="p" style="translate: 5px 216px 200px; animation-name: h4xk343">,</span>
+<span class="p" style="translate: 33px 216px 200px; animation-name: h4xk344">.</span>
+<span class="p" style="translate: -16px 213px 150px; animation-name: h4xk345">,</span>
+<span class="p" style="translate: -9px 213px 200px; animation-name: h4xk346">.</span>
+<span class="p" style="translate: -65px 213px 200px; animation-name: h4xk347">,</span>
+<span class="p" style="translate: -79px 216px 200px; animation-name: h4xk348">,</span>
+<span class="p" style="translate: -93px 213px 200px; animation-name: h4xk349">:</span>
+<span class="p" style="translate: -121px 213px 200px; animation-name: h4xk350">.</span>
+<span class="p" style="translate: -163px 216px 200px; animation-name: h4xk351">,</span>
+<span class="p" style="translate: -191px 216px 200px; animation-name: h4xk352">.</span>
+<span class="p" style="translate: -205px 213px 200px; animation-name: h4xk353">,</span>
+<span class="p" style="translate: -233px 213px 200px; animation-name: h4xk354">.</span>
+<span class="p" style="translate: -268px 213px 150px; animation-name: h4xk355">.</span>
+<span class="p" style="translate: -296px 213px 150px; animation-name: h4xk356">.</span>
+<span class="p" style="translate: -317px 213px 200px; animation-name: h4xk357">,</span>
+<span class="p" style="translate: -345px 213px 200px; animation-name: h4xk358">:</span>
+<span class="p" style="translate: -226px 216px 150px; animation-name: h4xk359">:</span>
+<span class="p" style="translate: -254px 216px 150px; animation-name: h4xk360">.</span>
+<span class="p" style="translate: -275px 216px 200px; animation-name: h4xk361">.</span>
+<span class="p" style="translate: -303px 216px 200px; animation-name: h4xk362">:</span>
+<span class="p" style="translate: -338px 216px 150px; animation-name: h4xk363">:</span>
+<span class="p" style="translate: -296px 213px 50px; animation-name: h4xk364">:</span>
+<span class="p" style="translate: -317px 213px 100px; animation-name: h4xk365">:</span>
+<span class="p" style="translate: -303px 216px 100px; animation-name: h4xk366">:</span>
+<span class="p" style="translate: -331px 216px 0px; animation-name: h4xk367">.</span>
+<span class="p" style="translate: -331px 216px 100px; animation-name: h4xk368">.</span>
+<span class="p" style="translate: -5px 170px 31px; animation-name: h4xk369">.</span>
+</i>
       </div>
     </div>
+      </div>
+      <div class="hero-text">
+        <img class="hero-avatar" src="assets/img/avatar-256.webp" srcset="assets/img/avatar-256.webp 256w, assets/img/avatar-384.webp 384w" sizes="128px" width="128" height="128" alt="Retrato ilustrado de Tadeo Rimoli" decoding="async">
+        <h1 class="hero-lead">Desarrollador backend (Java&nbsp;/&nbsp;Spring), orientándome a ciberseguridad defensiva. También hago software a medida y sitios web a pedido.</h1>
+        <p class="data avail"><span class="state"></span>Disponible para empleo y trabajos freelance</p>
+        <p><a class="btn" href="mailto:tadeorimoli@gmail.com">Escribime a tadeorimoli@gmail.com</a></p>
+        <p class="data hero-links">
+          <a class="tap" href="https://github.com/tadeorimoli" rel="noopener">GitHub</a>
+          <a class="tap" href="https://www.linkedin.com/in/tadeo-rimoli-9aa24b1a7" rel="noopener">LinkedIn</a>
+        </p>
+      </div>
+    </div>
+  </section>
+  <script src="assets/js/hero.js"></script>
 
-    <div class="layer layer-vignette"></div>
-    <div class="layer layer-grain"></div>
-    <div class="layer layer-scan"></div>
-
-    <div class="reticle" id="reticle" aria-hidden="true">
-        <i class="rx" id="rx"></i><i class="ry" id="ry"></i><i class="dot" id="rdot"></i>
+  <section id="proyectos" class="sec sec-block" aria-labelledby="t-proyectos">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-proyectos" class="h2 h2-tight">Proyectos</h2>
     </div>
 
-    <div class="hud">
-        <span class="mark m-tl"></span><span class="mark m-tr"></span>
-        <span class="mark m-bl"></span><span class="mark m-br"></span>
+    <article class="proj g">
+      <div class="side proj-side">
+        <p class="proj-type">Trabajo final de licenciatura</p>
+        <p class="data proj-facts"><span><span class="state"></span>En construcción</span><span>2026</span><span>Seguridad / investigación</span></p>
+      </div>
+      <div class="main">
+        <h3 class="h3 proj-title">Detección y diagnóstico de incidentes en servidores</h3>
+        <p class="proj-desc">Observa un servidor en vivo, detecta incidentes de seguridad u operativos y reconstruye qué pasó.</p>
+        <div class="panel panel-svg proj-media">
+          <svg class="svg-wide dx" viewBox="0 0 960 380" width="896" height="355" role="img" aria-label="Tres pasos: observa el servidor en vivo; detecta con reglas y reconstruye los hechos sobre un grafo temporal; un LLM lo explica y un verificador sin IA controla cada afirmación">
+            <g font-family="'Instrument Sans', Arial, sans-serif" font-size="19" font-weight="500" fill="#14171B">
+              <text x="0" y="24">1. Observa</text>
+              <text x="340" y="24">2. Detecta y reconstruye</text>
+              <text x="680" y="24">3. Explica</text>
+            </g>
+            <g font-family="'Instrument Sans', Arial, sans-serif" font-size="17" fill="#555960">
+              <text x="0" y="48">El servidor en vivo</text>
+              <text x="340" y="48">Reglas y grafo temporal</text>
+              <text x="680" y="48">LLM, verificado sin IA</text>
+            </g>
+            <g transform="translate(0 40)">
+              <g stroke="#14171B" stroke-width="1" fill="none">
+                <path d="M50 120 L140 96 L236 132 L250 226 L206 290 L112 276 L80 196 Z"></path>
+                <path d="M140 96 L172 186 L80 196"></path>
+                <path d="M172 186 L250 226"></path>
+                <path d="M172 186 L206 290"></path>
+              </g>
+              <g class="dx-pulses" stroke="#0E5B55" stroke-width="3" stroke-linecap="round" fill="none">
+                <path class="dx-pulse" pathLength="100" d="M50 120 L140 96 L172 186 L250 226"></path>
+                <path class="dx-pulse dx-p2" pathLength="100" d="M80 196 L172 186 L206 290"></path>
+              </g>
+              <g fill="#E2DED3" stroke="#14171B" stroke-width="1.25">
+                <circle cx="50" cy="120" r="5"></circle>
+                <circle cx="140" cy="96" r="5"></circle>
+                <circle cx="236" cy="132" r="5"></circle>
+                <circle cx="80" cy="196" r="5"></circle>
+                <circle cx="172" cy="186" r="7"></circle>
+                <circle cx="250" cy="226" r="5"></circle>
+                <circle cx="112" cy="276" r="5"></circle>
+                <circle cx="206" cy="290" r="5"></circle>
+              </g>
+              <g stroke="#14171B" stroke-width="1" fill="none">
+                <path d="M286 196 L322 196"></path>
+                <path d="M316 191 L322 196 L316 201"></path>
+                <path d="M626 196 L662 196"></path>
+                <path d="M656 191 L662 196 L656 201"></path>
+              </g>
+              <g stroke="#8E8B84" stroke-width="1" fill="none">
+                <path d="M390 120 L480 96 L576 132 L590 226 L546 290 L452 276 L420 196 Z"></path>
+                <path d="M480 96 L512 186 L420 196"></path>
+                <path d="M512 186 L590 226"></path>
+                <path d="M512 186 L546 290"></path>
+              </g>
+              <g fill="#E2DED3" stroke="#8E8B84" stroke-width="1.25">
+                <circle cx="390" cy="120" r="5"></circle>
+                <circle cx="480" cy="96" r="5"></circle>
+                <circle cx="576" cy="132" r="5"></circle>
+                <circle cx="420" cy="196" r="5"></circle>
+                <circle cx="512" cy="186" r="7"></circle>
+                <circle cx="590" cy="226" r="5"></circle>
+                <circle cx="452" cy="276" r="5"></circle>
+                <circle cx="546" cy="290" r="5"></circle>
+              </g>
+              <g stroke="#0E5B55" stroke-width="2" fill="none">
+                <path class="dx-edge" pathLength="1" d="M372 262 L420 196"></path>
+                <path class="dx-edge dx-e2" pathLength="1" d="M372 262 L452 276"></path>
+                <path class="dx-dash" d="M372 262 L512 186" stroke-dasharray="5 5"></path>
+              </g>
+              <circle class="dx-node" cx="372" cy="262" r="6" fill="#0E5B55"></circle>
+              <circle class="dx-ring" cx="372" cy="262" r="15" fill="none" stroke="#0E5B55" stroke-width="1"></circle>
+              <path class="dx-line" pathLength="1" style="--i:0" d="M700 110 L800 110" stroke="#0E5B55" stroke-width="3" fill="none"></path>
+              <g stroke="#14171B" stroke-width="1" fill="none">
+                <path class="dx-line" pathLength="1" style="--i:1" d="M700 142 L950 142"></path>
+                <path class="dx-line" pathLength="1" style="--i:2" d="M700 164 L930 164"></path>
+                <path class="dx-line" pathLength="1" style="--i:3" d="M700 186 L950 186"></path>
+                <path class="dx-line" pathLength="1" style="--i:4" d="M700 208 L860 208"></path>
+                <path class="dx-line" pathLength="1" style="--i:5" d="M700 248 L950 248"></path>
+                <path class="dx-line" pathLength="1" style="--i:6" d="M700 270 L940 270"></path>
+                <path class="dx-line" pathLength="1" style="--i:7" d="M700 292 L810 292"></path>
+              </g>
+            </g>
+          </svg>
+          <svg class="svg-tall dx" viewBox="0 0 342 660" width="310" height="598" role="img" aria-label="Tres pasos: observa el servidor en vivo; detecta con reglas y reconstruye los hechos sobre un grafo temporal; un LLM lo explica y un verificador sin IA controla cada afirmación">
+            <g font-family="'Instrument Sans', Arial, sans-serif" font-size="19" font-weight="500" fill="#14171B">
+              <text x="0" y="24">1. Observa</text>
+              <text x="0" y="262">2. Detecta y reconstruye</text>
+              <text x="0" y="496">3. Explica</text>
+            </g>
+            <g font-family="'Instrument Sans', Arial, sans-serif" font-size="17" fill="#555960">
+              <text x="0" y="46">El servidor en vivo</text>
+              <text x="0" y="284">Reglas y grafo temporal</text>
+              <text x="0" y="518">LLM, verificado sin IA</text>
+            </g>
+            <g transform="translate(46 0) scale(.8)">
+              <g stroke="#14171B" stroke-width="1.25" fill="none">
+                <path d="M50 120 L140 96 L236 132 L250 226 L206 290 L112 276 L80 196 Z"></path>
+                <path d="M140 96 L172 186 L80 196"></path>
+                <path d="M172 186 L250 226"></path>
+                <path d="M172 186 L206 290"></path>
+              </g>
+              <g class="dx-pulses" stroke="#0E5B55" stroke-width="3.5" stroke-linecap="round" fill="none">
+                <path class="dx-pulse" pathLength="100" d="M50 120 L140 96 L172 186 L250 226"></path>
+                <path class="dx-pulse dx-p2" pathLength="100" d="M80 196 L172 186 L206 290"></path>
+              </g>
+              <g fill="#E2DED3" stroke="#14171B" stroke-width="1.5">
+                <circle cx="50" cy="120" r="6"></circle>
+                <circle cx="140" cy="96" r="6"></circle>
+                <circle cx="236" cy="132" r="6"></circle>
+                <circle cx="80" cy="196" r="6"></circle>
+                <circle cx="172" cy="186" r="8"></circle>
+                <circle cx="250" cy="226" r="6"></circle>
+                <circle cx="112" cy="276" r="6"></circle>
+                <circle cx="206" cy="290" r="6"></circle>
+              </g>
+            </g>
+            <g transform="translate(46 234) scale(.8)">
+              <g stroke="#8E8B84" stroke-width="1.25" fill="none">
+                <path d="M50 120 L140 96 L236 132 L250 226 L206 290 L112 276 L80 196 Z"></path>
+                <path d="M140 96 L172 186 L80 196"></path>
+                <path d="M172 186 L250 226"></path>
+                <path d="M172 186 L206 290"></path>
+              </g>
+              <g fill="#E2DED3" stroke="#8E8B84" stroke-width="1.5">
+                <circle cx="50" cy="120" r="6"></circle>
+                <circle cx="140" cy="96" r="6"></circle>
+                <circle cx="236" cy="132" r="6"></circle>
+                <circle cx="80" cy="196" r="6"></circle>
+                <circle cx="172" cy="186" r="8"></circle>
+                <circle cx="250" cy="226" r="6"></circle>
+                <circle cx="112" cy="276" r="6"></circle>
+                <circle cx="206" cy="290" r="6"></circle>
+              </g>
+              <g stroke="#0E5B55" stroke-width="2.5" fill="none">
+                <path class="dx-edge" pathLength="1" d="M32 262 L80 196"></path>
+                <path class="dx-edge dx-e2" pathLength="1" d="M32 262 L112 276"></path>
+                <path class="dx-dash" d="M32 262 L172 186" stroke-dasharray="6 6"></path>
+              </g>
+              <circle class="dx-node" cx="32" cy="262" r="7" fill="#0E5B55"></circle>
+              <circle class="dx-ring" cx="32" cy="262" r="17" fill="none" stroke="#0E5B55" stroke-width="1.25"></circle>
+            </g>
+            <path class="dx-line" pathLength="1" style="--i:0" d="M0 546 L100 546" stroke="#0E5B55" stroke-width="3" fill="none"></path>
+            <g stroke="#14171B" stroke-width="1" fill="none">
+              <path class="dx-line" pathLength="1" style="--i:1" d="M0 570 L330 570"></path>
+              <path class="dx-line" pathLength="1" style="--i:2" d="M0 588 L310 588"></path>
+              <path class="dx-line" pathLength="1" style="--i:3" d="M0 606 L330 606"></path>
+              <path class="dx-line" pathLength="1" style="--i:4" d="M0 624 L250 624"></path>
+              <path class="dx-line" pathLength="1" style="--i:5" d="M0 642 L150 642"></path>
+            </g>
+          </svg>
+        </div>
+        <p class="proj-tech"><b>Tecnologías</b>Go, Tetragon/eBPF, Docker, SQLite, Claude</p>
+        <p class="proj-actions"><a class="btn btn-s" href="proyectos/deteccion-de-incidentes.html">Ver el proyecto<span class="vh">: Detección y diagnóstico de incidentes en servidores</span><span class="arr" aria-hidden="true">→</span></a></p>
+      </div>
+    </article>
 
-        <header class="topbar">
-            <div class="brand">
-                <span class="brand-mark">TR</span>
-                <span class="brand-id">RIMOLI·T — UNIDAD DE DESARROLLO</span>
-            </div>
-            <nav class="nav">
-                <a href="#stack" data-idx="01">Stack</a>
-                <a href="#proyectos" data-idx="02">Proyectos</a>
-                <a href="#experiencia" data-idx="03">Trayectoria</a>
-                <a href="#formacion" data-idx="04">Formación</a>
-                <a href="#contacto" data-idx="05">Contacto</a>
-            </nav>
-        </header>
+    <article class="proj g">
+      <div class="side proj-side">
+        <p class="proj-type">Plataforma web</p>
+        <p class="data proj-facts"><span><span class="state"></span>En línea</span><span>2026</span><span>Deportes</span></p>
+      </div>
+      <div class="main">
+        <h3 class="h3 proj-title">Marcas ARG</h3>
+        <p class="proj-desc">Registro del atletismo argentino.</p>
+        <div class="half proj-media">
+          <div class="win win-tilt win-gray"><span class="win-bar" aria-hidden="true"><i></i><i></i><i></i></span><div class="win-body"><picture><source type="image/webp" srcset="assets/img/marcas-desktop-720.webp 720w, assets/img/marcas-desktop-1080.webp 1080w, assets/img/marcas-desktop-1920.webp 1920w, assets/img/marcas-desktop-full.webp 2880w" sizes="(min-width: 1280px) 472px, (min-width: 768px) 44vw, calc(100vw - 48px)"><img src="assets/img/marcas-desktop.jpg" width="2880" height="1800" loading="lazy" decoding="async" alt="Portada de Marcas ARG, con el titular El registro del atletismo argentino" data-full="assets/img/marcas-desktop-full.webp"></picture></div></div>
+          <div>
+            <p class="label list-label">Qué ofrece</p>
+            <ul class="list">
+            <li>Competencias</li>
+            <li>Calendario</li>
+            <li>Rankings</li>
+            <li>Récords</li>
+            <li>Buscador de atletas y torneos</li>
+            </ul>
+          </div>
+        </div>
+        <p class="proj-tech"><b>Tecnologías</b>React, Node.js, Express, Prisma, PostgreSQL, Docker</p>
+        <p class="proj-actions"><a class="btn btn-s" href="proyectos/marcas-arg.html">Ver el proyecto<span class="vh">: Marcas ARG</span><span class="arr" aria-hidden="true">→</span></a><a class="act" href="https://marcas-arg.tadeorimoli.com.ar/" target="_blank" rel="noopener">Abrir el sitio<span class="vh">: Marcas ARG</span><span class="arr" aria-hidden="true">↗</span></a></p>
+      </div>
+    </article>
 
-        <div class="rail rail-l"><span>Mar del Plata · Archivo personal · v2049</span></div>
-        <div class="rail rail-r"><span id="railRead">SEC 00 — INICIO</span></div>
+    <article class="proj g">
+      <div class="side proj-side">
+        <p class="proj-type">Software a medida</p>
+        <p class="data proj-facts"><span><span class="state"></span>En producción</span><span>2023 — hoy</span><span>Hotelería</span></p>
+      </div>
+      <div class="main">
+        <h3 class="h3 proj-title">Sistema de gestión hotelera</h3>
+        <p class="proj-desc">Sistema multi-tenant con clientes reales. Lo desarrollo y lo opero.</p>
+        <div class="half proj-media">
+          <div>
+            <p class="stat">
+              <span class="stat-n">14</span>
+              <span class="data">módulos en producción</span>
+            </p>
+            <p class="label list-label stat-label">Lo que desarrollo y opero</p>
+            <ul class="list">
+              <li>Autenticación y control de acceso por roles</li>
+              <li>Auditorías de seguridad del código</li>
+              <li>Gestión de vulnerabilidades y parches</li>
+              <li>Servidor Linux y despliegue con Docker</li>
+            </ul>
+          </div>
+          <figure>
+            <div class="win win-tilt win-crop"><span class="win-bar" aria-hidden="true"><i></i><i></i><i></i></span><div class="win-body"><picture><source type="image/webp" srcset="assets/img/sistema-hotelero-720.webp 720w, assets/img/sistema-hotelero-1080.webp 1080w, assets/img/sistema-hotelero-full.webp 1865w" sizes="(min-width: 1280px) 800px, (min-width: 768px) 75vw, 144vw"><img src="assets/img/sistema-hotelero.png" width="1865" height="891" loading="lazy" decoding="async" alt="Pantalla de inicio del sistema: menú de módulos y movimiento del día del hotel" data-full="assets/img/sistema-hotelero-full.webp"></picture></div></div>
+            <figcaption class="label">Pantalla de inicio del sistema.</figcaption>
+          </figure>
+        </div>
+        <p class="proj-tech"><b>Tecnologías</b>Java, Spring Boot, Spring Security, Hibernate, MySQL, React, Docker, Linux</p>
+        <p class="proj-actions"><a class="btn btn-s" href="proyectos/sistema-de-gestion-hotelera.html">Ver el proyecto<span class="vh">: Sistema de gestión hotelera</span><span class="arr" aria-hidden="true">→</span></a></p>
+      </div>
+    </article>
 
-        <footer class="botbar">
-            <span id="clock">--:--:--</span>
-            <span class="sep"></span>
-            <span class="hide-sm">LAT -38.0022 / LON -57.5575</span>
-            <span class="sep hide-sm"></span>
-            <span class="hide-sm">Señal estable</span>
-            <span class="sep hide-sm"></span>
-            <div class="audio-console">
-                <button class="audio-toggle" id="audioToggle" type="button" aria-pressed="false" aria-label="Reproducir música ambiental">
-                    <span class="audio-icon" id="audioIcon" aria-hidden="true">&#9654;</span>
-                    <span class="audio-label" id="audioLabel">Audio</span>
-                </button>
-                <input class="audio-volume" id="audioVolume" type="range" min="0" max="1" step="0.05" value="0.2" aria-label="Volumen de la música ambiental">
-            </div>
-            <span class="sep hide-sm"></span>
-            <span class="hide-sm">Diseño inspirado en Blade Runner</span>
-            <span class="grow"></span>
-            <div class="progress"><i id="bar"></i></div>
-            <span id="scrollPct">000%</span>
-        </footer>
+    <article id="sitios" class="proj g">
+      <div class="side proj-side">
+        <p class="proj-type">Sitios web</p>
+        <p class="data proj-facts"><span><span class="state"></span>A pedido</span><span>Alojamientos</span></p>
+      </div>
+      <div class="main">
+        <h3 class="h3 proj-title">Webs para alojamientos</h3>
+        <p class="proj-desc">Sitios personalizados a pedido, con animaciones. Dos líneas: de autor, con diseño exclusivo y animado, y clásicas, por tipo de alojamiento.</p>
+        <div class="shots proj-media">
+          <figure class="demo">
+            <div class="win"><span class="win-bar" aria-hidden="true"><i></i><i></i><i></i></span><div class="win-body demo-body"><picture><source type="image/webp" srcset="assets/img/web-cota-cero-720.webp 720w, assets/img/web-cota-cero-1080.webp 1080w, assets/img/web-cota-cero-1920.webp 1920w, assets/img/web-cota-cero-full.webp 2880w" sizes="(min-width: 1280px) 472px, (min-width: 768px) 44vw, calc(100vw - 48px)"><img src="assets/img/web-cota-cero.jpg" width="2880" height="1800" loading="lazy" decoding="async" alt="Portada del sitio de ejemplo Cota Cero" data-full="assets/img/web-cota-cero-full.webp"></picture><a class="demo-try" href="https://webs.glbhotel.com.ar/vitrina/de-autor/cota-cero/" target="_blank" rel="noopener" data-demo="Cota Cero"><span class="btn btn-s"><span class="only-d">Probar acá</span><span class="only-m">Abrir el sitio</span><span class="vh">: Cota Cero</span></span></a></div></div>
+            <figcaption class="label cap-row"><span class="cap-name">Cota Cero</span><a class="tap-in" href="https://webs.glbhotel.com.ar/vitrina/de-autor/cota-cero/" target="_blank" rel="noopener">Abrir en pestaña nueva<span class="vh">: Cota Cero</span></a></figcaption>
+          </figure>
+          <figure class="demo">
+            <div class="win"><span class="win-bar" aria-hidden="true"><i></i><i></i><i></i></span><div class="win-body demo-body"><picture><source type="image/webp" srcset="assets/img/web-bajamar-720.webp 720w, assets/img/web-bajamar-1080.webp 1080w, assets/img/web-bajamar-1920.webp 1920w, assets/img/web-bajamar-full.webp 2880w" sizes="(min-width: 1280px) 472px, (min-width: 768px) 44vw, calc(100vw - 48px)"><img src="assets/img/web-bajamar.jpg" width="2880" height="1800" loading="lazy" decoding="async" alt="Portada del sitio de ejemplo Bajamar" data-full="assets/img/web-bajamar-full.webp"></picture><a class="demo-try" href="https://webs.glbhotel.com.ar/vitrina/de-autor/bajamar/" target="_blank" rel="noopener" data-demo="Bajamar"><span class="btn btn-s"><span class="only-d">Probar acá</span><span class="only-m">Abrir el sitio</span><span class="vh">: Bajamar</span></span></a></div></div>
+            <figcaption class="label cap-row"><span class="cap-name">Bajamar</span><a class="tap-in" href="https://webs.glbhotel.com.ar/vitrina/de-autor/bajamar/" target="_blank" rel="noopener">Abrir en pestaña nueva<span class="vh">: Bajamar</span></a></figcaption>
+          </figure>
+        </div>
+        <p class="notice"><strong>Las webs que se muestran acá son de lugares ficticios.</strong> Las armé para que se pueda ver el diseño y la forma de trabajo; los nombres, datos y precios son inventados. Los sitios hechos para clientes reales no se muestran en esta selección.</p>
+        <p class="proj-tech"><b>Tecnologías</b>React, TailwindCSS, GSAP (ScrollTrigger)</p>
+        <p class="proj-actions"><a class="btn btn-s" href="proyectos/webs-para-alojamientos.html">Ver el proyecto<span class="vh">: Webs para alojamientos</span><span class="arr" aria-hidden="true">→</span></a><a class="act" href="https://webs.glbhotel.com.ar" target="_blank" rel="noopener">Abrir el catálogo<span class="arr" aria-hidden="true">↗</span></a></p>
+      </div>
+    </article>
+  </section>
+
+  <section id="experiencia" class="sec sec-block" aria-labelledby="t-experiencia">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-experiencia" class="h2">Experiencia</h2>
     </div>
-
-    <audio id="ambientAudio" preload="metadata" loop>
-        <source src="assets/audio/dark-80s-sci-fi-atmosphere.mp3" type="audio/mpeg">
-    </audio>
-
-    <main class="shell">
-
-        <!-- ============ HERO ============ -->
-        <section class="hero" id="inicio">
-            <div>
-                <div class="hero-id">
-                    <span class="bar"></span>
-                    </div>
-
-                <h1 class="name glitch" id="heroName" data-text="TADEO">
-                    <span class="l1">Tadeo</span>
-                    <span class="l2">Rimoli</span>
-                </h1>
-
-                <p class="role">Full Stack Developer</p>
-                <div class="rule"></div>
-                <p class="tagline">Desarrollo de software escalable y soluciones web modernas.</p>
-
-                <div class="scroll-cue"><i></i><span>Desplazar</span></div>
-            </div>
-
-            <aside class="spec brk">
-                <div class="spec-head">
-                    <span>Registro de unidad</span>
-                    <span>ID·2049</span>
-                </div>
-                <dl>
-                    <div class="spec-row"><dt>Designación</dt><dd>Tadeo Rimoli</dd></div>
-                    <div class="spec-row"><dt>Clase</dt><dd>Full Stack</dd></div>
-                    <div class="spec-row"><dt>Especialidad</dt><dd class="cy">Java · Spring · React</dd></div>
-                    <div class="spec-row"><dt>Base</dt><dd>Mar del Plata · Buenos Aires</dd></div>
-                    <div class="spec-row"><dt>Función</dt><dd>Resolver problemas</dd></div>
-                </dl>
-                <div class="spec-foot"><span class="pulse"></span>Registro verificado</div>
-            </aside>
-        </section>
-
-        <div class="baseline">
-            <div class="baseline-track">
-                <span><b>Java</b> &middot; <b>Spring</b> &middot; <b>React</b> &middot; <b>Docker</b> &middot; <b>Node</b> &middot; <b>Supabase</b> &middot; automatización de procesos &middot; agentes en el flujo de trabajo &middot;</span>
-                <span><b>Java</b> &middot; <b>Spring</b> &middot; <b>React</b> &middot; <b>Docker</b> &middot; <b>Node</b> &middot; <b>Supabase</b> &middot; automatización de procesos &middot; agentes en el flujo de trabajo &middot;</span>
-            </div>
+    <div class="rows rows-wide">
+      <div class="g row">
+        <div class="side data">Nov 2023 — hoy</div>
+        <div class="main half">
+          <div>
+            <h3 class="lead">Desarrollador full stack</h3>
+            <p class="data muted">Independiente, remoto</p>
+          </div>
+          <div class="row-text">
+            <p class="body">Desarrollo, mantengo y opero un sistema de gestión hotelera multi-tenant en producción: backend, frontend, nuevas funcionalidades y parches de seguridad.</p>
+            <p class="data muted row-tech">Java, Spring Boot, React · Auditorías de seguridad, gestión de vulnerabilidades y parches, Linux, Docker</p>
+          </div>
         </div>
-
-        <!-- ============ 01 STACK ============ -->
-        <section class="sec" id="stack" data-sec="01 — STACK">
-            <div class="sec-head rv">
-                <span class="sec-idx">01</span>
-                <h2 class="sec-title aberr" data-scramble>Tecnologías</h2>
-                <div class="sec-line"></div>
-                <span class="sec-meta">05 áreas / 13 herramientas</span>
-            </div>
-
-            <div class="stack rv">
-            <div class="tgroup">
-                <h3 class="tgroup-label">Backend</h3>
-                <ul class="tgroup-items"><li>Java</li><li>Spring</li><li>Hibernate</li><li>Node</li></ul>
-            </div>
-            <div class="tgroup">
-                <h3 class="tgroup-label">Frontend</h3>
-                <ul class="tgroup-items"><li>React</li><li>React Native</li><li>TailwindCSS</li></ul>
-            </div>
-            <div class="tgroup">
-                <h3 class="tgroup-label">Datos</h3>
-                <ul class="tgroup-items"><li>SQL</li><li>MySQL</li><li>PostgreSQL</li><li>Supabase</li></ul>
-            </div>
-            <div class="tgroup">
-                <h3 class="tgroup-label">Infraestructura</h3>
-                <ul class="tgroup-items"><li>Docker</li><li>Nginx</li><li>GitHub</li></ul>
-            </div>
-            <div class="tgroup">
-                <h3 class="tgroup-label">Agentes</h3>
-                <ul class="tgroup-items"><li>Claude Code</li><li>Cursor</li></ul>
-            </div>
+      </div>
+      <div class="g row">
+        <div class="side data">Jul — Sep 2026</div>
+        <div class="main half">
+          <div>
+            <h3 class="lead">Desarrollador de sistemas</h3>
+            <p class="data muted">luleå mindful · contrato de formación</p>
+          </div>
+          <div class="row-text">
+            <p class="body">En un equipo de cuatro, llevé un sistema de gestión de prototipo a producción.</p>
+            <p class="data muted row-tech">Análisis de ventas, comparativas entre períodos y automatización de procesos · Node, React, Vite y Supabase, con WooCommerce, Dux y Airtable</p>
+          </div>
         </div>
-            </div>
-        </section>
-
-        <!-- ============ 02 PROYECTOS ============ -->
-        <section class="sec" id="proyectos" data-sec="02 — PROYECTOS">
-            <div class="sec-head rv">
-                <span class="sec-idx">02</span>
-                <h2 class="sec-title aberr" data-scramble>Trabajos destacados</h2>
-                <div class="sec-line"></div>
-                <span class="sec-meta">06 archivos / 03 dominios</span>
-            </div>
-
-            <div class="work">
-
-            <!-- ---------- A · HOTELERÍA ---------- -->
-            <div class="wgroup rv" style="--acc:var(--orange)">
-                <div class="wgroup-head">
-                    <span class="wgroup-key">A</span>
-                    <h3 class="wgroup-name">Hotelería</h3>
-                    <span class="wgroup-meta">02 archivos</span>
-                </div>
-                <div class="wrow">
-                    <article class="dossier w-lg">
-                        <div class="d-bar">
-                            <span class="file">Archivo 001</span>
-                            <span>Sistema</span>
-                            <span class="stat push">En desarrollo</span>
-                        </div>
-                        <div class="d-body">
-                            <h3 class="d-title aberr">Sistema Administrativo Hotelero</h3>
-                            <p class="d-year">2025 · Producción activa</p>
-                            <p class="d-desc">Sistema de gestión hotelera para administrar reservas, habitaciones, huéspedes, facturación y reportes en tiempo real.</p>
-                            <div class="d-block">
-                                <h4 class="block-label">Alcance</h4>
-                                <p class="d-stat"><b>14</b> módulos en producción</p>
-                                <ul class="chips">
-                                    <li class="chip">Reservas</li>
-                                    <li class="chip">Habitaciones</li>
-                                    <li class="chip">Huéspedes</li>
-                                    <li class="chip">Financiero</li>
-                                    <li class="chip chip-more" title="10 módulos más">+10</li>
-                                </ul>
-                            </div>
-                            <div class="d-block">
-                                <h4 class="block-label">Tecnologías</h4>
-                                <ul class="chips">
-                                    <li class="chip chip-tech">Spring Boot</li>
-                                    <li class="chip chip-tech">Hibernate</li>
-                                    <li class="chip chip-tech">MySQL</li>
-                                    <li class="chip chip-tech">React</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </article>
-
-                    <article class="dossier w-md">
-                        <div class="d-bar">
-                            <span class="file">Archivo 002</span>
-                            <span>Landing</span>
-                            <span class="stat push">En línea</span>
-                        </div>
-                        <div class="d-body">
-                            <h3 class="d-title aberr">Hotel Estrellas de Mar</h3>
-                            <p class="d-year">2025</p>
-                            <p class="d-desc">Sitio web con reserva de habitaciones, información de amenidades, galería y contacto.</p>
-                            <a href="https://hotelestrellasdemar.com.ar" target="_blank" rel="noopener" class="btn"><span>Acceder</span><span>→</span></a>
-                        </div>
-                    </article>
-                </div>
-            </div>
-
-            <!-- ---------- B · DEPORTES ---------- -->
-            <div class="wgroup rv" style="--acc:var(--cyan)">
-                <div class="wgroup-head">
-                    <span class="wgroup-key">B</span>
-                    <h3 class="wgroup-name">Deportes</h3>
-                    <span class="wgroup-meta">03 archivos</span>
-                </div>
-                <div class="wrow">
-                    <article class="dossier w-lg">
-                        <div class="d-bar">
-                            <span class="file">Archivo 003</span>
-                            <span>Plataforma</span>
-                            <span class="stat push">En línea</span>
-                        </div>
-                        <div class="d-body">
-                            <h3 class="d-title aberr">Marcas ARG</h3>
-                            <p class="d-desc">Registro del atletismo argentino: competencias, calendario, rankings y récords, con buscador de atletas y torneos.</p>
-                            <div class="d-block">
-                                <h4 class="block-label">Secciones</h4>
-                                <ul class="chips">
-                                    <li class="chip">Competencias</li>
-                                    <li class="chip">Calendario</li>
-                                    <li class="chip">Rankings</li>
-                                    <li class="chip">Récords</li>
-                                </ul>
-                            </div>
-                            <a href="https://marcas-arg.tadeorimoli.com.ar/" target="_blank" rel="noopener" class="btn"><span>Acceder</span><span>→</span></a>
-                        </div>
-                    </article>
-
-                    <article class="dossier w-md">
-                        <div class="d-bar">
-                            <span class="file">Archivo 004</span>
-                            <span>App móvil</span>
-                            <span class="stat push">Proyecto final · Tecnicatura</span>
-                        </div>
-                        <div class="d-body">
-                            <h3 class="d-title aberr">Entrena+ Atletismo</h3>
-                            <p class="d-year">2023 — 2024</p>
-                            <p class="d-desc">App móvil para atletas y entrenadores: consulta datos de la CADA y gestiona entrenamientos, ejercicios y grupos.</p>
-                            <div class="d-block">
-                                <h4 class="block-label">Alcance</h4>
-                                <p class="d-stat"><b>12</b> funcionalidades</p>
-                                <ul class="chips">
-                                    <li class="chip">Rankings CADA</li>
-                                    <li class="chip">Entrenamientos</li>
-                                    <li class="chip">Grupos</li>
-                                    <li class="chip chip-more" title="9 funcionalidades más">+9</li>
-                                </ul>
-                            </div>
-                            <div class="d-block">
-                                <h4 class="block-label">Tecnologías</h4>
-                                <ul class="chips">
-                                    <li class="chip chip-tech">React Native</li>
-                                    <li class="chip chip-tech">Java</li>
-                                    <li class="chip chip-tech">Spring Boot</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </article>
-
-                    <article class="dossier w-md">
-                        <div class="d-bar">
-                            <span class="file">Archivo 005</span>
-                            <span>Landing</span>
-                            <span class="stat push">En línea</span>
-                        </div>
-                        <div class="d-body">
-                            <h3 class="d-title aberr">Entrena+ Web</h3>
-                            <p class="d-year">2024</p>
-                            <p class="d-desc">Landing de la app Entrena+ Atletismo, con sus características y seguimiento de resultados.</p>
-                            <a href="https://entrenamas.ar" target="_blank" rel="noopener" class="btn"><span>Acceder</span><span>→</span></a>
-                        </div>
-                    </article>
-                </div>
-            </div>
-
-            <!-- ---------- C · INVESTIGACIÓN ---------- -->
-            <div class="wgroup rv" style="--acc:var(--magenta)">
-                <div class="wgroup-head">
-                    <span class="wgroup-key">C</span>
-                    <h3 class="wgroup-name">Investigación</h3>
-                    <span class="wgroup-meta">01 archivo</span>
-                </div>
-                <div class="wrow">
-                    <article class="dossier w-lg">
-                        <div class="d-bar">
-                            <span class="file">Archivo 006</span>
-                            <span>Agente</span>
-                            <span class="stat push">En construcción</span>
-                        </div>
-                        <div class="d-body">
-                            <h3 class="d-title aberr">Reconstrucción de incidentes</h3>
-                            <p class="d-year">Trabajo final · Licenciatura</p>
-                            <p class="d-desc">Sistema con agente que alerta sobre incidentes en servidores y reconstruye la cadena de pasos que llevó hasta ellos.</p>
-                            <div class="d-block">
-                                <h4 class="block-label">Cruce de áreas</h4>
-                                <ul class="chips">
-                                    <li class="chip">Servidores</li>
-                                    <li class="chip">IA</li>
-                                    <li class="chip">Agentes</li>
-                                    <li class="chip">Ciberseguridad</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-            </div>
-
+      </div>
+      <div class="g row">
+        <div class="side data">Ago 2022 — Oct 2023</div>
+        <div class="main half">
+          <div>
+            <h3 class="lead">Desarrollador full stack</h3>
+            <p class="data muted">Advenio Software</p>
+          </div>
+          <div class="row-text">
+            <p class="body">Funcionalidades nuevas y corrección de errores en sistemas de gestión para salud.</p>
+            <p class="data muted row-tech">Spring Boot, JPA/Hibernate, JWT, APIs REST, React, MySQL, PostgreSQL, Nginx, Docker</p>
+          </div>
         </div>
-        </section>
+      </div>
+    </div>
+  </section>
 
-        <!-- ============ 03 EXPERIENCIA ============ -->
-        <section class="sec" id="experiencia" data-sec="03 — TRAYECTORIA">
-            <div class="sec-head rv">
-                <span class="sec-idx">03</span>
-                <h2 class="sec-title aberr" data-scramble>Experiencia</h2>
-                <div class="sec-line"></div>
-                <span class="sec-meta">03 registros / verificados</span>
-            </div>
+  <section id="formacion" class="sec sec-block" aria-labelledby="t-formacion">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-formacion" class="h2">Formación</h2>
+    </div>
+    <div class="rows">
+      <div class="g row">
+        <div class="side data">En preparación</div>
+        <div class="main">
+          <h3 class="lead">Security Analyst Level 1 (SAL1)</h3>
+          <p class="data muted">TryHackMe</p>
+        </div>
+      </div>
+      <div class="g row">
+        <div class="side data">2024 — en curso</div>
+        <div class="main">
+          <h3 class="lead">Licenciatura en Sistemas</h3>
+          <p class="data muted">Universidad CAECE · carrera de grado</p>
+        </div>
+      </div>
+      <div class="g row">
+        <div class="side data">Ene 2024</div>
+        <div class="main">
+          <h3 class="lead">Desarrollo de Aplicaciones</h3>
+          <p class="data muted">Coderhouse · curso</p>
+        </div>
+      </div>
+      <div class="g row">
+        <div class="side data">2020 — 2023</div>
+        <div class="main">
+          <h3 class="lead">Tecnicatura Universitaria en Programación</h3>
+          <p class="data muted">Universidad CAECE · carrera de pregrado</p>
+        </div>
+      </div>
+    </div>
+    <div class="g langs">
+      <h3 class="side label">Idiomas</h3>
+      <ul class="main list kv-inline">
+        <li><span>Español</span><span class="data muted">Nativo</span></li>
+        <li><span>Inglés</span><span class="data muted">Intermedio</span></li>
+      </ul>
+    </div>
+  </section>
 
-            <div class="ledger">
-                <article class="rec rv">
-                <div class="rec-time">2026 — Actualidad<small>Registro activo</small></div>
-                <div>
-                    <h3 class="rec-role">Práctica Profesional Supervisada</h3>
-                    <p class="rec-org">Luleamindful · Mar del Plata</p>
-                    <p class="rec-desc">Automatización del análisis de ventas y desarrollo de un sistema central de manejo de datos: sucursales, gastos, ventas y balance. Trabajo en equipo con Node, Supabase y React.</p>
-                </div>
-            </article>
+  <section id="herramientas" class="sec sec-block" aria-labelledby="t-herramientas">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-herramientas" class="h2">Herramientas</h2>
+    </div>
+    <dl class="rows">
+      <div class="g row">
+        <dt class="side label">Seguridad</dt>
+        <dd class="main body">OWASP, Spring Security, Linux, Gestión de vulnerabilidades</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">Backend</dt>
+        <dd class="main body">Java, Spring Boot, Hibernate, Node</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">Frontend</dt>
+        <dd class="main body">React, React Native, TailwindCSS</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">Datos</dt>
+        <dd class="main body">SQL, MySQL, PostgreSQL, Supabase</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">Infraestructura</dt>
+        <dd class="main body">Docker, Nginx, GitHub</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">Agentes</dt>
+        <dd class="main body">Claude Code, Cursor</dd>
+      </div>
+    </dl>
+  </section>
 
-            <article class="rec rv">
-                    <div class="rec-time">2024 — Actualidad<small>Registro activo</small></div>
-                    <div>
-                        <h3 class="rec-role">Desarrollador Freelance</h3>
-                        <p class="rec-org">Independiente</p>
-                        <p class="rec-desc">Desarrollo y mantenimiento de software para gestión hotelera. Desarrollo de páginas web personalizadas.</p>
-                    </div>
-                </article>
+  <section id="contacto" class="sec" aria-labelledby="t-contacto">
+    <div class="rule"></div>
+    <div class="g contact-head">
+      <h2 id="t-contacto" class="h2">Contacto</h2>
+      <p class="side data avail"><span class="state"></span>Disponible para empleo y trabajos freelance</p>
+    </div>
+    <div class="rows">
+      <a class="row" href="mailto:tadeorimoli@gmail.com">
+        <span class="label">Correo</span>
+        <span class="row-v contact-v">tadeorimoli@gmail.com</span>
+      </a>
+      <a class="row" href="https://github.com/tadeorimoli" rel="noopener">
+        <span class="label">GitHub</span>
+        <span class="row-v contact-v">github.com/tadeorimoli</span>
+      </a>
+      <a class="row" href="https://www.linkedin.com/in/tadeo-rimoli-9aa24b1a7" rel="noopener">
+        <span class="label">LinkedIn</span>
+        <span class="row-v contact-v">linkedin.com/in/<wbr><span class="nw">tadeo-rimoli-9aa24b1a7</span></span>
+      </a>
+    </div>
+  </section>
 
-                <article class="rec rv">
-                    <div class="rec-time">Ago 2022 — Oct 2023<small>Registro cerrado</small></div>
-                    <div>
-                        <h3 class="rec-role">Full Stack Developer Junior</h3>
-                        <p class="rec-org">Advenio Software</p>
-                        <p class="rec-desc">Desarrollo de software para sistema de gestión en el sector de salud. Desarrollo backend con Spring Boot (Java), JPA/Hibernate, autenticación JWT y APIs REST. Desarrollo frontend con React y TailwindCSS, creación de vistas y SPAs. Gestión de bases de datos MySQL y PostgreSQL. Configuración de despliegue con Nginx y Docker. Responsable de actualizar versiones del sistema en producción, solución de bugs y desarrollo de nuevas funcionalidades.</p>
-                    </div>
-                </article>
-            </div>
-        </section>
+</main>
 
-        <!-- ============ 04 FORMACIÓN ============ -->
-        <section class="sec edu" id="formacion" data-sec="04 — FORMACIÓN">
-            <div class="sec-head rv">
-                <span class="sec-idx">04</span>
-                <h2 class="sec-title aberr" data-scramble>Educación</h2>
-                <div class="sec-line"></div>
-                <span class="sec-meta">03 registros / archivados</span>
-            </div>
+<footer class="site-footer sec">
+  <p class="foot-in data muted"><span>Tadeo Rimoli</span><span>Argentina</span></p>
+</footer>
 
-            <div class="ledger">
-                <article class="rec rv">
-                    <div class="rec-time">2024 — Actualidad<small>En curso</small></div>
-                    <div>
-                        <h3 class="rec-role">Licenciatura en Sistemas</h3>
-                        <p class="rec-org">Universidad CAECE</p>
-                    </div>
-                </article>
-                <article class="rec rv">
-                    <div class="rec-time">2020 — 2023<small>Finalizado</small></div>
-                    <div>
-                        <h3 class="rec-role">Tecnicatura Universitaria en Programación</h3>
-                        <p class="rec-org">Universidad CAECE</p>
-                    </div>
-                </article>
-                <article class="rec rv">
-                    <div class="rec-time">2014 — 2019<small>Finalizado</small></div>
-                    <div>
-                        <h3 class="rec-role">Bachillerato en Ciencias Sociales</h3>
-                    </div>
-                </article>
-            </div>
-        </section>
-
-        <!-- ============ 05 CONTACTO ============ -->
-        <section class="sec" id="contacto" data-sec="05 — CONTACTO">
-            <div class="sec-head rv">
-                <span class="sec-idx">05</span>
-                <h2 class="sec-title aberr" data-scramble>Hablemos</h2>
-                <div class="sec-line"></div>
-                <span class="sec-meta">canal abierto / respuesta &lt; 24h</span>
-            </div>
-
-            <div class="contact">
-                <a href="https://github.com/tadeorimoli" target="_blank" rel="noopener" class="ccard brk rv">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
-                    </svg>
-                    <div>
-                        <p class="ccard-label">Canal 01 · Repositorio</p>
-                        <h3 class="ccard-name">GitHub</h3>
-                        <p class="ccard-meta">github.com/tadeorimoli</p>
-                    </div>
-                </a>
-
-                <a href="https://ar.linkedin.com/in/tadeo-rimoli-9aa24b1a7" target="_blank" rel="noopener" class="ccard brk rv">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                    </svg>
-                    <div>
-                        <p class="ccard-label">Canal 02 · Red</p>
-                        <h3 class="ccard-name">LinkedIn</h3>
-                        <p class="ccard-meta">tadeo-rimoli</p>
-                    </div>
-                </a>
-
-                <a href="mailto:tadeorimoli@gmail.com" class="ccard brk rv">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <rect width="20" height="16" x="2" y="4"/>
-                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-                    </svg>
-                    <div>
-                        <p class="ccard-label">Canal 03 · Directo</p>
-                        <h3 class="ccard-name">Email</h3>
-                        <p class="ccard-meta">tadeorimoli@gmail.com</p>
-                    </div>
-                </a>
-            </div>
-
-            <div class="endline">
-                <span>Fin de transmisión</span>
-                <span class="grow"></span>
-                <a href="https://pixabay.com/music/ambient-dark-80s-sci-fi-atmosphere-516363/" target="_blank" rel="noopener">Audio: Dark 80s Sci-Fi Atmosphere · Universfield</a>
-                <span>Tadeo Rimoli · <span id="year">2025</span></span>
-            </div>
-        </section>
-
-    </main>
-
-    <script>
-    (function(){
-        'use strict';
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        /* ---------- RELOJ ---------- */
-        const clock = document.getElementById('clock');
-        function tick(){
-            const d = new Date();
-            const p = n => String(n).padStart(2,'0');
-            clock.textContent = p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
-        }
-        tick(); setInterval(tick,1000);
-        document.getElementById('year').textContent = new Date().getFullYear();
-
-        /* ---------- AUDIO AMBIENTAL ---------- */
-        const ambientAudio = document.getElementById('ambientAudio');
-        const audioToggle = document.getElementById('audioToggle');
-        const audioIcon = document.getElementById('audioIcon');
-        const audioLabel = document.getElementById('audioLabel');
-        const audioVolume = document.getElementById('audioVolume');
-        ambientAudio.volume = Number(audioVolume.value);
-
-        function setAudioState(playing){
-            audioToggle.setAttribute('aria-pressed', String(playing));
-            audioToggle.setAttribute('aria-label', playing ? 'Pausar música ambiental' : 'Reproducir música ambiental');
-            audioIcon.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
-            audioLabel.textContent = playing ? 'Pausar' : 'Audio';
-        }
-
-        audioToggle.addEventListener('click', async () => {
-            if (ambientAudio.paused){
-                try {
-                    await ambientAudio.play();
-                    setAudioState(true);
-                } catch (error) {
-                    setAudioState(false);
-                }
-            } else {
-                ambientAudio.pause();
-                setAudioState(false);
-            }
-        });
-        audioVolume.addEventListener('input', () => {
-            ambientAudio.volume = Number(audioVolume.value);
-        });
-
-        /* ---------- PROGRESO / LECTURA DE SECCIÓN ---------- */
-        const bar = document.getElementById('bar');
-        const pct = document.getElementById('scrollPct');
-        const railRead = document.getElementById('railRead');
-        const navLinks = Array.from(document.querySelectorAll('.nav a'));
-        const sections = Array.from(document.querySelectorAll('.sec[data-sec]'));
-        let ticking = false;
-        const holo = document.getElementById('holoStage');
-        let holoTop = .62, holoFloor = .12;
-        function leerRangoHolo(){
-            if (!holo) return;
-            const cs = getComputedStyle(holo);
-            holoTop = parseFloat(cs.getPropertyValue('--holo-top')) || .62;
-            holoFloor = parseFloat(cs.getPropertyValue('--holo-floor')) || .12;
-        }
-        leerRangoHolo();
-        window.addEventListener('resize', leerRangoHolo);
-
-        function onScroll(){
-            const max = document.documentElement.scrollHeight - window.innerHeight;
-            const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
-            bar.style.width = (p*100).toFixed(1)+'%';
-            pct.textContent = String(Math.round(p*100)).padStart(3,'0')+'%';
-
-            let current = null;
-            const probe = window.innerHeight * 0.42;
-            for (const s of sections){
-                const r = s.getBoundingClientRect();
-                if (r.top <= probe && r.bottom > probe) current = s;
-            }
-            /* la proyección está lejos: se desplaza a ~1/8 del contenido y se
-               apaga al entrar en las secciones, para no pelear con el texto */
-            if (holo && !reduced){
-                holo.style.setProperty('--py', (-Math.min(window.scrollY * 0.08, 90)).toFixed(1)+'px');
-            }
-            if (holo){
-                const fade = Math.min(1, window.scrollY / (window.innerHeight * 0.75));
-                holo.style.setProperty('--holo-op', (holoTop - fade * (holoTop - holoFloor)).toFixed(3));
-            }
-
-            railRead.textContent = current ? current.dataset.sec : 'SEC 00 — INICIO';
-            navLinks.forEach(a => a.classList.toggle('is-active', !!current && a.getAttribute('href') === '#'+current.id));
-            ticking = false;
-        }
-        window.addEventListener('scroll', () => {
-            if (!ticking){ ticking = true; requestAnimationFrame(onScroll); }
-        }, {passive:true});
-        window.addEventListener('resize', onScroll);
-        /* el navegador puede restaurar la posición de scroll después de que
-           corre onScroll(): sin esto la opacidad del holograma queda pegada
-           en el valor atenuado y la figura no se ve al cargar */
-        window.addEventListener('load', onScroll);
-        window.addEventListener('pageshow', onScroll);
-        onScroll();
-
-        /* ---------- RETÍCULA DE PUNTERO ---------- */
-        if (window.matchMedia('(pointer:fine)').matches){
-            const ret = document.getElementById('reticle');
-            const rx = document.getElementById('rx'), ry = document.getElementById('ry'), rdot = document.getElementById('rdot');
-            let mx = 0, my = 0, queued = false;
-            window.addEventListener('mousemove', e => {
-                mx = e.clientX; my = e.clientY;
-                if (!ret.classList.contains('on')) ret.classList.add('on');
-                if (!queued){
-                    queued = true;
-                    requestAnimationFrame(() => {
-                        rx.style.top = my+'px';
-                        ry.style.left = mx+'px';
-                        rdot.style.left = mx+'px';
-                        rdot.style.top = my+'px';
-                        if (holo && !reduced){
-                            holo.style.setProperty('--px', ((mx / window.innerWidth - 0.5) * -26).toFixed(1)+'px');
-                        }
-                        queued = false;
-                    });
-                }
-            }, {passive:true});
-            document.addEventListener('mouseleave', () => ret.classList.remove('on'));
-        }
-
-        /* ---------- DECODIFICACIÓN DE TÍTULOS ---------- */
-        const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/\\<>#$%&*+=';
-        function decode(el){
-            if (reduced) return;
-            const target = el.dataset.final || el.textContent;
-            el.dataset.final = target;
-            const total = 16;
-            let frame = 0;
-            const id = setInterval(() => {
-                frame++;
-                const revealed = Math.floor((frame/total) * target.length);
-                let out = '';
-                for (let i=0;i<target.length;i++){
-                    const ch = target[i];
-                    if (i < revealed || ch === ' ') out += ch;
-                    else out += GLYPHS[(Math.random()*GLYPHS.length)|0];
-                }
-                el.textContent = out;
-                if (frame >= total){ clearInterval(id); el.textContent = target; }
-            }, 34);
-        }
-
-        /* ---------- MICRO-GLITCH ---------- */
-        const heroName = document.getElementById('heroName');
-        function glitchPulse(el, ms){
-            el.classList.add('on');
-            setTimeout(() => el.classList.remove('on'), ms);
-        }
-        if (!reduced){
-            setInterval(() => {
-                if (Math.random() < 0.55){
-                    glitchPulse(heroName, 90);
-                    setTimeout(() => glitchPulse(heroName, 60), 160);
-                }
-            }, 4200);
-        }
-
-        /* ---------- REVELADOS MECÁNICOS ---------- */
-        if (window.gsap && window.ScrollTrigger){
-            gsap.registerPlugin(ScrollTrigger);
-
-            if (!reduced && document.visibilityState === 'visible'){
-                const intro = gsap.timeline({defaults:{ease:'steps(5)'}});
-                intro.from('.topbar, .botbar', {opacity:0, duration:.3})
-                     .from('.hero-id', {opacity:0, x:-14, duration:.3}, '-=.1')
-                     .from('.name .l1', {opacity:0, y:26, duration:.4})
-                     .from('.name .l2', {opacity:0, y:26, duration:.4}, '-=.22')
-                     .from('.role', {opacity:0, duration:.3})
-                     .from('.rule', {scaleX:0, transformOrigin:'left center', duration:.45, ease:'steps(7)'}, '-=.15')
-                     .from('.tagline', {opacity:0, y:12, duration:.3})
-                     .from('.spec', {opacity:0, y:18, duration:.4}, '-=.5')
-                     .from('.spec-row', {opacity:0, x:12, duration:.22, stagger:.05}, '-=.3')
-                     .from('.scroll-cue', {opacity:0, duration:.3});
-                intro.call(() => glitchPulse(heroName, 120), null, 0.9);
-
-                /* failsafe: si el rAF se congela (pestaña en segundo plano),
-                   el contenido nunca queda invisible */
-                const settle = () => { if (intro.progress() < 1) intro.progress(1); };
-                document.addEventListener('visibilitychange', () => { if (document.hidden) settle(); });
-                setTimeout(settle, 6000);
-            }
-
-            gsap.utils.toArray('.rv').forEach(el => {
-                gsap.fromTo(el,
-                    {opacity:0, y:22},
-                    {
-                        opacity:1, y:0, duration:.45, ease:'steps(5)',
-                        scrollTrigger:{trigger:el, start:'top 88%', once:true}
-                    });
-            });
-
-            gsap.utils.toArray('.tgroup').forEach((fila, i) => {
-                gsap.from(fila, {
-                    opacity:0, duration:.22, ease:'steps(2)', delay:i*.06,
-                    scrollTrigger:{trigger:'.stack', start:'top 82%', once:true}
-                });
-            });
-
-            document.querySelectorAll('[data-scramble]').forEach(el => {
-                ScrollTrigger.create({
-                    trigger:el, start:'top 88%', once:true,
-                    onEnter:() => decode(el)
-                });
-            });
-
-            window.addEventListener('load', () => ScrollTrigger.refresh());
-        } else {
-            document.querySelectorAll('.rv').forEach(el => el.style.opacity = 1);
-        }
-
-        /* ---------- NAVEGACIÓN ---------- */
-        navLinks.forEach(a => a.addEventListener('click', e => {
-            const t = document.querySelector(a.getAttribute('href'));
-            if (!t) return;
-            e.preventDefault();
-            window.scrollTo({top: t.offsetTop - 40, behavior:'auto'});
-        }));
-    })();
-
-    </script>
+<script src="assets/js/esquema.js" defer></script>
+<script src="assets/js/demo.js" defer></script>
+<script src="assets/js/zoom.js" defer></script>
+<script src="assets/js/vida.js" defer></script>
 </body>
 </html>

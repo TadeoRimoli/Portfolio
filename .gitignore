@@ -1,0 +1,7 @@
+# Herramientas y carpetas de trabajo: no se publican
+.claude/
+rediseno-hornero/
+node_modules/
+.vercel/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,22 @@
+Fuentes alojadas en este sitio
+==============================
+
+Los tres archivos .woff2 de esta carpeta se descargaron de Google Fonts
+(fonts.gstatic.com) el 30/12/2026, subconjunto "latin", sin modificaciones.
+Las tres familias se distribuyen bajo la SIL Open Font License 1.1
+(https://openfontlicense.org), que permite usarlas, alojarlas y redistribuirlas.
+
+- newsreader-var-latin.woff2        Newsreader, variable (opsz 6-72, wght 400-500)
+    https://fonts.google.com/specimen/Newsreader
+    Copyright 2020 The Newsreader Project Authors (https://github.com/productiontype/Newsreader)
+    Origen: https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK4397yjA.woff2
+
+- instrument-sans-var-latin.woff2   Instrument Sans, variable (wght 400-500)
+    https://fonts.google.com/specimen/Instrument+Sans
+    Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+    Origen: https://fonts.gstatic.com/s/instrumentsans/v4/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0SZe1Q.woff2
+
+- dm-mono-400-latin.woff2           DM Mono, regular 400 (solo la animación del inicio)
+    https://fonts.google.com/specimen/DM+Mono
+    Copyright 2020 The DM Mono Project Authors (https://github.com/googlefonts/dm-mono)
+    Origen: https://fonts.gstatic.com/s/dmmono/v16/aFTU7PB1QTsUX8KYthqQBA.woff2

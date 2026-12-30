@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detección y diagnóstico de incidentes en servidores — Tadeo Rimoli</title>
+<meta name="description" content="Trabajo final de la Licenciatura en Sistemas: observa un servidor en vivo, detecta incidentes de seguridad u operativos y reconstruye qué pasó sobre un grafo temporal; un LLM lo explica en lenguaje simple.">
+<meta name="theme-color" content="#EFECE4">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="Tadeo Rimoli">
+<meta property="og:title" content="Detección y diagnóstico de incidentes en servidores — Tadeo Rimoli">
+<meta property="og:description" content="Observa un servidor en vivo, detecta incidentes de seguridad u operativos y reconstruye qué pasó.">
+<meta property="og:url" content="https://tadeorimoli.com.ar/proyectos/deteccion-de-incidentes">
+<meta property="og:image" content="https://tadeorimoli.com.ar/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Portada del portfolio de Tadeo Rimoli">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tadeorimoli.com.ar/proyectos/deteccion-de-incidentes">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../assets/fonts/newsreader-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<header class="site-header sec">
+  <div class="site-header-in">
+    <a class="brand tap" href="../index.html">Tadeo Rimoli</a>
+    <nav aria-label="Secciones" class="nav data">
+      <a href="../index.html#proyectos" aria-current="true">Proyectos</a>
+      <a href="../index.html#experiencia">Experiencia</a>
+      <a href="../index.html#formacion">Formación</a>
+      <a href="../index.html#herramientas">Herramientas</a>
+      <a class="nav-contact" href="../index.html#contacto">Contacto</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenido">
+
+  <section class="sec sec-block project-head">
+    <p class="data crumb"><a class="tap-in" href="../index.html#proyectos">Proyectos</a><span class="muted">&nbsp;&nbsp;/&nbsp;&nbsp;Detección y diagnóstico de incidentes en servidores</span></p>
+    <h1 class="title">Detección y diagnóstico de incidentes en servidores</h1>
+    <div class="rule"></div>
+    <div class="g">
+      <dl class="side mn">
+        <div class="mn-type"><dt>Tipo</dt><dd>Trabajo final de licenciatura</dd></div>
+        <div><dt>Estado</dt><dd><span class="state"></span>En construcción</dd></div>
+        <div><dt>Año</dt><dd>2026</dd></div>
+        <div><dt>Área</dt><dd>Seguridad / investigación</dd></div>
+        <div><dt>Contexto</dt><dd>Trabajo final de la Licenciatura en Sistemas</dd></div>
+      </dl>
+      <div class="main">
+        <p class="lead measure">Observa un servidor en vivo, detecta incidentes de seguridad u operativos y reconstruye qué pasó: un grafo temporal une los hechos y un LLM los explica en lenguaje simple, con cada afirmación verificada contra la evidencia.</p>
+        <p class="data muted note">Prototipo funcionando en entorno de prueba; no probado en servidores reales.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-block" aria-labelledby="t-como">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-como" class="h2">Cómo funciona</h2>
+    </div>
+    <div class="g">
+      <div class="main">
+        <div class="panel panel-svg">
+          <svg class="svg-wide dx" viewBox="0 0 960 380" width="896" height="355" role="img" aria-label="Tres pasos: observa el servidor en vivo; detecta con reglas y reconstruye los hechos sobre un grafo temporal; un LLM lo explica y un verificador sin IA controla cada afirmación">
+            <g font-family="'Instrument Sans', Arial, sans-serif" font-size="19" font-weight="500" fill="#14171B">
+              <text x="0" y="24">1. Observa</text>
+              <text x="340" y="24">2. Detecta y reconstruye</text>
+              <text x="680" y="24">3. Explica</text>
+            </g>
+            <g font-family="'Instrument Sans', Arial, sans-serif" font-size="17" fill="#555960">
+              <text x="0" y="48">El servidor en vivo</text>
+              <text x="340" y="48">Reglas y grafo temporal</text>
+              <text x="680" y="48">LLM, verificado sin IA</text>
+            </g>
+            <g transform="translate(0 40)">
+              <g stroke="#14171B" stroke-width="1" fill="none">
+                <path d="M50 120 L140 96 L236 132 L250 226 L206 290 L112 276 L80 196 Z"></path>
+                <path d="M140 96 L172 186 L80 196"></path>
+                <path d="M172 186 L250 226"></path>
+                <path d="M172 186 L206 290"></path>
+              </g>
+              <g class="dx-pulses" stroke="#0E5B55" stroke-width="3" stroke-linecap="round" fill="none">
+                <path class="dx-pulse" pathLength="100" d="M50 120 L140 96 L172 186 L250 226"></path>
+                <path class="dx-pulse dx-p2" pathLength="100" d="M80 196 L172 186 L206 290"></path>
+              </g>
+              <g fill="#E2DED3" stroke="#14171B" stroke-width="1.25">
+                <circle cx="50" cy="120" r="5"></circle>
+                <circle cx="140" cy="96" r="5"></circle>
+                <circle cx="236" cy="132" r="5"></circle>
+                <circle cx="80" cy="196" r="5"></circle>
+                <circle cx="172" cy="186" r="7"></circle>
+                <circle cx="250" cy="226" r="5"></circle>
+                <circle cx="112" cy="276" r="5"></circle>
+                <circle cx="206" cy="290" r="5"></circle>
+              </g>
+              <g stroke="#14171B" stroke-width="1" fill="none">
+                <path d="M286 196 L322 196"></path>
+                <path d="M316 191 L322 196 L316 201"></path>
+                <path d="M626 196 L662 196"></path>
+                <path d="M656 191 L662 196 L656 201"></path>
+              </g>
+              <g stroke="#8E8B84" stroke-width="1" fill="none">
+                <path d="M390 120 L480 96 L576 132 L590 226 L546 290 L452 276 L420 196 Z"></path>
+                <path d="M480 96 L512 186 L420 196"></path>
+                <path d="M512 186 L590 226"></path>
+                <path d="M512 186 L546 290"></path>
+              </g>
+              <g fill="#E2DED3" stroke="#8E8B84" stroke-width="1.25">
+                <circle cx="390" cy="120" r="5"></circle>
+                <circle cx="480" cy="96" r="5"></circle>
+                <circle cx="576" cy="132" r="5"></circle>
+                <circle cx="420" cy="196" r="5"></circle>
+                <circle cx="512" cy="186" r="7"></circle>
+                <circle cx="590" cy="226" r="5"></circle>
+                <circle cx="452" cy="276" r="5"></circle>
+                <circle cx="546" cy="290" r="5"></circle>
+              </g>
+              <g stroke="#0E5B55" stroke-width="2" fill="none">
+                <path class="dx-edge" pathLength="1" d="M372 262 L420 196"></path>
+                <path class="dx-edge dx-e2" pathLength="1" d="M372 262 L452 276"></path>
+                <path class="dx-dash" d="M372 262 L512 186" stroke-dasharray="5 5"></path>
+              </g>
+              <circle class="dx-node" cx="372" cy="262" r="6" fill="#0E5B55"></circle>
+              <circle class="dx-ring" cx="372" cy="262" r="15" fill="none" stroke="#0E5B55" stroke-width="1"></circle>
+              <path class="dx-line" pathLength="1" style="--i:0" d="M700 110 L800 110" stroke="#0E5B55" stroke-width="3" fill="none"></path>
+              <g stroke="#14171B" stroke-width="1" fill="none">
+                <path class="dx-line" pathLength="1" style="--i:1" d="M700 142 L950 142"></path>
+                <path class="dx-line" pathLength="1" style="--i:2" d="M700 164 L930 164"></path>
+                <path class="dx-line" pathLength="1" style="--i:3" d="M700 186 L950 186"></path>
+                <path class="dx-line" pathLength="1" style="--i:4" d="M700 208 L860 208"></path>
+                <path class="dx-line" pathLength="1" style="--i:5" d="M700 248 L950 248"></path>
+                <path class="dx-line" pathLength="1" style="--i:6" d="M700 270 L940 270"></path>
+                <path class="dx-line" pathLength="1" style="--i:7" d="M700 292 L810 292"></path>
+              </g>
+            </g>
+          </svg>
+          <svg class="svg-tall dx" viewBox="0 0 342 660" width="310" height="598" role="img" aria-label="Tres pasos: observa el servidor en vivo; detecta con reglas y reconstruye los hechos sobre un grafo temporal; un LLM lo explica y un verificador sin IA controla cada afirmación">
+            <g font-family="'Instrument Sans', Arial, sans-serif" font-size="19" font-weight="500" fill="#14171B">
+              <text x="0" y="24">1. Observa</text>
+              <text x="0" y="262">2. Detecta y reconstruye</text>
+              <text x="0" y="496">3. Explica</text>
+            </g>
+            <g font-family="'Instrument Sans', Arial, sans-serif" font-size="17" fill="#555960">
+              <text x="0" y="46">El servidor en vivo</text>
+              <text x="0" y="284">Reglas y grafo temporal</text>
+              <text x="0" y="518">LLM, verificado sin IA</text>
+            </g>
+            <g transform="translate(46 0) scale(.8)">
+              <g stroke="#14171B" stroke-width="1.25" fill="none">
+                <path d="M50 120 L140 96 L236 132 L250 226 L206 290 L112 276 L80 196 Z"></path>
+                <path d="M140 96 L172 186 L80 196"></path>
+                <path d="M172 186 L250 226"></path>
+                <path d="M172 186 L206 290"></path>
+              </g>
+              <g class="dx-pulses" stroke="#0E5B55" stroke-width="3.5" stroke-linecap="round" fill="none">
+                <path class="dx-pulse" pathLength="100" d="M50 120 L140 96 L172 186 L250 226"></path>
+                <path class="dx-pulse dx-p2" pathLength="100" d="M80 196 L172 186 L206 290"></path>
+              </g>
+              <g fill="#E2DED3" stroke="#14171B" stroke-width="1.5">
+                <circle cx="50" cy="120" r="6"></circle>
+                <circle cx="140" cy="96" r="6"></circle>
+                <circle cx="236" cy="132" r="6"></circle>
+                <circle cx="80" cy="196" r="6"></circle>
+                <circle cx="172" cy="186" r="8"></circle>
+                <circle cx="250" cy="226" r="6"></circle>
+                <circle cx="112" cy="276" r="6"></circle>
+                <circle cx="206" cy="290" r="6"></circle>
+              </g>
+            </g>
+            <g transform="translate(46 234) scale(.8)">
+              <g stroke="#8E8B84" stroke-width="1.25" fill="none">
+                <path d="M50 120 L140 96 L236 132 L250 226 L206 290 L112 276 L80 196 Z"></path>
+                <path d="M140 96 L172 186 L80 196"></path>
+                <path d="M172 186 L250 226"></path>
+                <path d="M172 186 L206 290"></path>
+              </g>
+              <g fill="#E2DED3" stroke="#8E8B84" stroke-width="1.5">
+                <circle cx="50" cy="120" r="6"></circle>
+                <circle cx="140" cy="96" r="6"></circle>
+                <circle cx="236" cy="132" r="6"></circle>
+                <circle cx="80" cy="196" r="6"></circle>
+                <circle cx="172" cy="186" r="8"></circle>
+                <circle cx="250" cy="226" r="6"></circle>
+                <circle cx="112" cy="276" r="6"></circle>
+                <circle cx="206" cy="290" r="6"></circle>
+              </g>
+              <g stroke="#0E5B55" stroke-width="2.5" fill="none">
+                <path class="dx-edge" pathLength="1" d="M32 262 L80 196"></path>
+                <path class="dx-edge dx-e2" pathLength="1" d="M32 262 L112 276"></path>
+                <path class="dx-dash" d="M32 262 L172 186" stroke-dasharray="6 6"></path>
+              </g>
+              <circle class="dx-node" cx="32" cy="262" r="7" fill="#0E5B55"></circle>
+              <circle class="dx-ring" cx="32" cy="262" r="17" fill="none" stroke="#0E5B55" stroke-width="1.25"></circle>
+            </g>
+            <path class="dx-line" pathLength="1" style="--i:0" d="M0 546 L100 546" stroke="#0E5B55" stroke-width="3" fill="none"></path>
+            <g stroke="#14171B" stroke-width="1" fill="none">
+              <path class="dx-line" pathLength="1" style="--i:1" d="M0 570 L330 570"></path>
+              <path class="dx-line" pathLength="1" style="--i:2" d="M0 588 L310 588"></path>
+              <path class="dx-line" pathLength="1" style="--i:3" d="M0 606 L330 606"></path>
+              <path class="dx-line" pathLength="1" style="--i:4" d="M0 624 L250 624"></path>
+              <path class="dx-line" pathLength="1" style="--i:5" d="M0 642 L150 642"></path>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <dl class="rows after-fig">
+      <div class="g row">
+        <dt class="side label">1 · Observa</dt>
+        <dd class="main body">Lee las fuentes en vivo y las lleva a un formato común.</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">2 · Detecta</dt>
+        <dd class="main body">Un motor de reglas abre el incidente.</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">3 · Reconstruye</dt>
+        <dd class="main body">Recorre un grafo temporal: quién hizo qué y cuándo.</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">4 · Explica</dt>
+        <dd class="main body">Un LLM lo cuenta en palabras simples, citando evidencia.</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">5 · Verifica</dt>
+        <dd class="main body">Un verificador sin IA controla cada afirmación; lo que no se sostiene se descarta y queda a la vista.</dd>
+      </div>
+    </dl>
+    <div class="g">
+      <p class="main data muted note">Los tres primeros pasos no usan IA: sin modelo configurado, igual detecta y reconstruye.</p>
+    </div>
+  </section>
+
+  <section class="sec sec-block" aria-labelledby="t-observa">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-observa" class="h2">Qué observa</h2>
+    </div>
+    <dl class="rows">
+      <div class="g row">
+        <dt class="side label">Kernel</dt>
+        <dd class="main body">Con Tetragon/eBPF: procesos, conexiones TCP salientes y escrituras en archivos.</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">Docker</dt>
+        <dd class="main body">Eventos de contenedores e imágenes, y logs.</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">journald</dt>
+        <dd class="main body">Sesiones SSH, sudo y falta de memoria.</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">Relevamiento propio</dt>
+        <dd class="main body">Servicios, contenedores, puertos y versiones.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="sec sec-block" aria-labelledby="t-reglas">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-reglas" class="h2">Reglas</h2>
+    </div>
+    <div class="g">
+      <p class="side side-note data muted">Las define el administrador. Ejemplos:</p>
+      <div class="main">
+        <ul class="list list-lead">
+          <li>Un servicio solo se conecta a destinos permitidos</li>
+          <li>No modifica sus archivos</li>
+          <li>No repite el mismo error más de 10 veces en 5 minutos</li>
+        </ul>
+        <p class="data muted note">Cada regla trae una guía de qué hacer, escrita por una persona.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-block" aria-labelledby="t-panel">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-panel" class="h2">El panel</h2>
+    </div>
+    <div class="g">
+      <p class="side side-note data muted">Capturas con datos de prueba</p>
+      <div class="main">
+        <figure>
+          <div class="win"><span class="win-bar" aria-hidden="true"><i></i><i></i><i></i></span><div class="win-body"><picture><source type="image/webp" srcset="../assets/img/tracer-incidentes-720.webp 720w, ../assets/img/tracer-incidentes-1080.webp 1080w, ../assets/img/tracer-incidentes-1920.webp 1920w, ../assets/img/tracer-incidentes-full.webp 2880w" sizes="(min-width: 1280px) 958px, (min-width: 768px) 91vw, calc(100vw - 48px)"><img src="../assets/img/tracer-incidentes.jpg" width="2880" height="620" loading="lazy" decoding="async" alt="Panel: lista de incidentes abiertos por las reglas" data-full="../assets/img/tracer-incidentes-full.webp"></picture></div></div>
+          <figcaption class="label">Lista de incidentes.</figcaption>
+        </figure>
+        <div class="shots">
+          <figure>
+            <div class="win win-top"><span class="win-bar" aria-hidden="true"><i></i><i></i><i></i></span><div class="win-body"><picture><source type="image/webp" srcset="../assets/img/tracer-explicacion-720.webp 720w, ../assets/img/tracer-explicacion-1080.webp 1080w, ../assets/img/tracer-explicacion-1920.webp 1920w, ../assets/img/tracer-explicacion-full.webp 2880w" sizes="(min-width: 1280px) 472px, (min-width: 768px) 44vw, calc(100vw - 48px)"><img src="../assets/img/tracer-explicacion.jpg" width="2880" height="2200" loading="lazy" decoding="async" alt="Panel: explicación de un incidente en lenguaje simple, con cada afirmación marcada como verificada" data-full="../assets/img/tracer-explicacion-full.webp"></picture></div></div>
+            <figcaption class="label">Explicación en lenguaje simple, con las afirmaciones verificadas.</figcaption>
+          </figure>
+          <figure>
+            <div class="win win-top"><span class="win-bar" aria-hidden="true"><i></i><i></i><i></i></span><div class="win-body"><picture><source type="image/webp" srcset="../assets/img/tracer-evidencia-720.webp 720w, ../assets/img/tracer-evidencia-1080.webp 1080w, ../assets/img/tracer-evidencia-1920.webp 1920w, ../assets/img/tracer-evidencia-full.webp 2880w" sizes="(min-width: 1280px) 472px, (min-width: 768px) 44vw, calc(100vw - 48px)"><img src="../assets/img/tracer-evidencia.jpg" width="2880" height="2200" loading="lazy" decoding="async" alt="Panel: grafo que muestra cómo se relacionan los hechos del incidente y dónde falla el código" data-full="../assets/img/tracer-evidencia-full.webp"></picture></div></div>
+            <figcaption class="label">Cómo se relacionan los hechos y dónde falla el código.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-block" aria-labelledby="t-tecnologias">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-tecnologias" class="h2">Tecnologías</h2>
+    </div>
+    <dl class="rows">
+      <div class="g row">
+        <dt class="side label">Lenguaje</dt>
+        <dd class="main body">Go: un único binario, con el panel web incluido en plantillas de Go.</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">Observación</dt>
+        <dd class="main body">Tetragon/eBPF, Docker, gRPC</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">Datos</dt>
+        <dd class="main body">SQLite. El grafo es propio, en memoria, y se persiste en SQLite.</dd>
+      </div>
+      <div class="g row">
+        <dt class="side label">LLM</dt>
+        <dd class="main body">Claude por API, intercambiable por modelos locales con Ollama u otras APIs compatibles.</dd>
+      </div>
+    </dl>
+    <div class="g">
+      <p class="main data muted note">El modelo solo consulta en modo lectura: no ejecuta nada en el servidor ni participa de la detección.</p>
+    </div>
+  </section>
+
+  <section class="sec sec-block" aria-labelledby="t-proximos">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-proximos" class="h2">Próximos pasos</h2>
+    </div>
+    <div class="g">
+      <ul class="main list list-lead">
+        <li>Reglas aprendidas del uso normal</li>
+        <li>Reglas generadas desde documentación</li>
+        <li>Notificaciones</li>
+        <li>Instalador</li>
+        <li>Login</li>
+      </ul>
+    </div>
+  </section>
+
+  <nav class="sec" aria-labelledby="t-otros">
+    <div class="rule"></div>
+    <div class="g">
+      <h2 id="t-otros" class="h2">Otros proyectos</h2>
+    </div>
+    <div class="rows">
+      <a class="row" href="marcas-arg.html">
+        <span class="data"><span class="state"></span>En línea · 2026</span>
+        <span class="row-v lead">Marcas ARG</span>
+      </a>
+      <a class="row" href="sistema-de-gestion-hotelera.html">
+        <span class="data"><span class="state"></span>En producción · 2023 — hoy</span>
+        <span class="row-v lead">Sistema de gestión hotelera</span>
+      </a>
+      <a class="row" href="webs-para-alojamientos.html">
+        <span class="data"><span class="state"></span>A pedido · Sitios web</span>
+        <span class="row-v lead">Webs para alojamientos</span>
+      </a>
+    </div>
+  </nav>
+
+</main>
+
+<footer class="sec project-foot">
+  <div class="foot-actions">
+    <a class="btn" href="mailto:tadeorimoli@gmail.com">Escribime a tadeorimoli@gmail.com</a>
+    <a class="data back tap" href="../index.html">Volver al inicio</a>
+  </div>
+</footer>
+
+<script src="../assets/js/esquema.js" defer></script>
+<script src="../assets/js/zoom.js" defer></script>
+<script src="../assets/js/vida.js" defer></script>
+</body>
+</html>
