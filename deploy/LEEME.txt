@@ -1,8 +1,0 @@
-Archivos de despliegue (no forman parte del sitio)
-
-- Cloudflare Pages: usa _headers (raíz del repo) y 404.html. Sin comando de build; directorio de salida: la raíz.
-- Vercel: usa vercel.json y 404.html (.vercelignore excluye esta carpeta).
-- VPS con nginx: ver nginx-headers.conf y nginx-security-headers.conf en esta carpeta.
-
-Las tres variantes aplican las mismas cabeceras de seguridad y de caché.
-Si cambia la política (por ejemplo, se agrega un servicio externo), actualizar los tres.
